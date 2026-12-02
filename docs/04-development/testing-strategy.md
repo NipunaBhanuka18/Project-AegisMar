@@ -60,6 +60,7 @@ To comply with the rule that raw AIS datasets must never be committed to Git:
 1. **No External Network Calls in Tests**: Test runs must execute entirely offline without fetching external URLs or datasets.
 2. **Deterministic Synthetic Generators**: Each test module builds its own deterministic synthetic inputs with module-local helper functions and `pytest` fixtures, for example hand-built trajectories, boundary-distance point pairs and seeded randomized coordinate sets. Small committed CSV fixtures live in `tests/fixtures/` (`synthetic_2025_sample.csv`, `synthetic_legacy_sample.csv`; used by `test_ingestion.py` and `test_cli.py`). There is currently no shared `tests/conftest.py`.
 3. **Committed Sample Fixtures**: Small, anonymized CSV/GeoJSON test files ($\le 500\text{ KB}$) may be committed under `data/samples/` or `tests/fixtures/` strictly for deterministic integration testing.
+4. **Allowlisted Reference Geometries (`ADR-012`)**: Non-AIS reference geometry may be committed only as the files explicitly allowlisted in `.gitignore` under `data/reference/` (`lalb_anchorages_20250101.geojson`, `lalb_berth_infrastructure.geojson`, and the `README.md` provenance manifest). `.gitignore` controls tracking only. From W4-01, an automated repository test enforces the $\le 500\text{ KB}$ per-file limit, the allowlist, the presence of `data/reference/README.md` and the required provenance metadata. Raw and processed AIS data under `data/raw/` and `data/processed/` is never committed.
 
 ---
 

@@ -31,6 +31,15 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 
+# Non-AIS reference geometry (ADR-012): ignored by default, narrow file-level allowlist only.
+# .gitignore controls tracking only; size (<= 500 KB), allowlist and provenance checks are
+# enforced by automated repository tests (W4-01). data/raw/ and data/processed/ stay ignored.
+data/reference/*
+!data/reference/.gitkeep
+!data/reference/README.md
+!data/reference/lalb_anchorages_20250101.geojson
+!data/reference/lalb_berth_infrastructure.geojson
+
 # Committed small sample test fixtures are preserved
 !data/samples/
 !data/samples/**
