@@ -1,7 +1,7 @@
 # Project AegisMar — Live State Pointer
 
 > **Dated Snapshot — Verify Before Acting**
-> Last verified: `2026-11-28` | Verified `main` / `origin/main` SHA: `379ec16b763b005ce40808d7bbfc28940a140d89`
+> Last verified: `2026-12-02` | Verified `main` / `origin/main` SHA: `bcfb0a4440f8dff74ba2ce37e78cd493f868008a` (PR #14 and PR #15 merged)
 > Re-check `git status`, `origin/main`, open PRs, reviews, and checks at the start of every session. Update this file only on milestone completion or PR merges.
 
 ## Authoritative Documentation
@@ -9,6 +9,7 @@
 - Ownership & workflow: `CONTRIBUTING.md`, `docs/01-project/collaboration-plan.md`
 - Roadmap & milestones: `docs/01-project/roadmap.md`, `docs/04-development/milestones.md`
 - Architecture & ADRs: `docs/02-architecture/system-architecture.md`, `docs/02-architecture/decisions/README.md`
+- W4 stay-point & reference geometry: `docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md` (Accepted 2026-12-02; implementation pending W4-01)
 - Research & evidence: `docs/03-research/evaluation-protocol.md`, `docs/03-research/evidence-register.md`, `docs/03-research/datasets.md`
 - W3-02 benchmark: `docs/03-research/w3-02-benchmark-protocol.md` (locked protocol), `docs/03-research/w3-02-benchmark-results.md` (executed results)
 - Track B specs: `docs/03-research/vessel-behavior-ml.md`, `docs/03-research/ml-02-feature-spec.md`, `docs/03-research/ml-03-evaluation-protocol.md`
@@ -21,11 +22,13 @@
   - Dataset provenance and logical fingerprinting (`W3-02A`, PR #8 `7d2d114`).
   - GitHub Actions CI quality gates (PR #9 `2394855`).
   - W3-02 benchmark harness and locked protocol (PR #10 `c468fd1`).
+  - W3-02 results and Week 3 doc reconciliation (PR #14 `4b6d65e`).
+  - `aegismar` CLI entrypoint, per-trial benchmark progress and streamed parity hashing (PR #15 `bcfb0a4`).
 - **Merged Track B:** `ML-01` profiling (PR #2 `87b9845`), `ML-02` feature spec (PR #3 `c4b9344`), `ML-03` evaluation protocol (PR #4 `b26b319`; amended to v1.2 in PR #13 `379ec16`), Track B doc sync (PR #5 `c088ee4`), `ML-04` trajectory features (PR #6 `95b7e50`).
 - **Merged shared/docs:** agent continuity (PR #7 `dea008a`), canonical dataset v1.1 reconciliation and safe ingest commands (PR #11 `f7c475b`).
-- **Merged PRs:** #1–#11 and #13.
-- **Open PRs:** Check GitHub live. As of `2026-11-28`: PR #12 `feat/ml-05-perturbation-harness` (Track B ML-05), **draft**, not merged.
-- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 46139007832, `379ec16`): **success**. Local check at `379ec16`: 183 tests, 96% coverage.
+- **Merged PRs:** #1–#11 and #13–#15.
+- **Open PRs:** Check GitHub live. As of `2026-12-02`: PR #12 `feat/ml-05-perturbation-harness` (Track B ML-05), **draft**, not merged.
+- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 46147437522, `bcfb0a4`): **success**. Local check at `379ec16`: 183 tests, 96% coverage.
 
 ## Dataset Provenance (LA/LB San Pedro Bay, NOAA 2025-01-01)
 - **Raw extract (`data/raw/sample_lalb_20250101.csv`):** Verified SHA-256 `42e4f766feb98b20e98124685137bcc2be16a20c06dda46e33f415f0b281eac8` (143,156 rows).
@@ -50,5 +53,5 @@
 - The 2026-11-25 next-gate items (W3-02A, the v1.1 regeneration, and the reconciliation of `evaluation-protocol.md` §2.3 through the locked W3-02 protocol) are all done.
 
 ## Active Next Gate
-1. **Track A — Week 4:** `W4-01` stay-point extraction ($\Delta D_{\max}$, $\Delta T_{\min}$) and berth polygon exclusion, then `W4-02` anchorage dwell and utilization analytics (anchorage intelligence by unique `MMSI`). Use canonical v1.1 as input.
+1. **Track A — Week 4:** `W4-01` stay-point extraction ($\Delta D_{\max}$, $\Delta T_{\min}$) and berth exclusion, implemented per **ADR-012**: pinned 2025-01-01 MarineCadastre anchorages, POLA Berth Lines + NOAA ENC berth infrastructure, the allowlisted `data/reference/` GeoJSONs with their size/provenance test, and no AIS-derived geometry. Then `W4-02` anchorage dwell and utilization analytics (anchorage intelligence by unique `MMSI`). Use canonical v1.1 as input.
 2. **Track B:** `ML-05` in progress on draft PR #12. Merge requires Track B lead sign-off plus normal review.
