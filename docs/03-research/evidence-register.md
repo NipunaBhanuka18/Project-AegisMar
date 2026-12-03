@@ -97,8 +97,8 @@ writer-independent logical content fingerprint (`aegismar-logical-v1`, ADR-011),
 - **Workstation note:** on the Track B workstation, `data/processed/lalb_20250101/` was regenerated on 2026-11-23 (before
   the `_v1_1` path convention) and therefore holds v1.1 bytes. Always confirm a local file with `aegismar fingerprint`.
 - **Reproduce:** `uv run python scripts/slice_noaa_bbox.py data/raw/ais-2025-01-01.csv.zst data/raw/sample_lalb_20250101.csv --lat 33.5 33.9 --lon -118.4 -118.0`,
-  then `uv run python -m aegismar ingest -i data/raw/sample_lalb_20250101.csv -o data/processed/lalb_20250101_v1_1`,
-  then `uv run python -m aegismar fingerprint -i data/processed/lalb_20250101_v1_1/cleaned_ais.parquet`.
+  then `uv run aegismar ingest -i data/raw/sample_lalb_20250101.csv -o data/processed/lalb_20250101_v1_1`,
+  then `uv run aegismar fingerprint -i data/processed/lalb_20250101_v1_1/cleaned_ais.parquet`.
 
 ---
 
@@ -175,14 +175,14 @@ uv run mypy src tests
 #    Never pass --overwrite: data/processed/lalb_20250101/ (v1.0) and
 #    data/processed/lalb_20250101_v1_1/ (v1.1) are immutable (§2.1). Without
 #    --overwrite, ingestion refuses to replace an existing Parquet or manifest.
-uv run python -m aegismar ingest `
+uv run aegismar ingest `
   --input data/raw/sample_lalb_20250101.csv `
   --output data/processed/lalb_20250101_v1_1
-uv run python -m aegismar fingerprint -i data/processed/lalb_20250101_v1_1/cleaned_ais.parquet
+uv run aegismar fingerprint -i data/processed/lalb_20250101_v1_1/cleaned_ais.parquet
 
 # 5. Reproduce the exploratory BallTree ST-DBSCAN clustering run
 #    (clustering inputs of v1.0 and v1.1 are bit-identical, §2.1)
-uv run python -m aegismar cluster `
+uv run aegismar cluster `
   --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet `
   --output experiments/outputs/w2_01_lalb_balltree `
   --eps-spatial-m 300 `
