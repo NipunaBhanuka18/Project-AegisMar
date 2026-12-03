@@ -3,8 +3,8 @@
 > **Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
-[![Project Status: Pre-Alpha MVP](https://img.shields.io/badge/status-pre--alpha%20MVP-blue.svg)](#current-status)
-[![License: Pending](https://img.shields.io/badge/license-pending-lightgrey.svg)](#license-and-attribution)
+[![Project Status: Pre-Alpha MVP](https://img.shields.io/badge/status-pre--alpha%20MVP-blue.svg)](#2-current-status--research-tracks)
+[![License: Pending](https://img.shields.io/badge/license-pending-lightgrey.svg)](#14-license--attribution)
 
 > [!TIP]
 > **New to Project AegisMar or reviewing for the first time?**  
@@ -25,23 +25,24 @@ The platform operates as a collaborative, multi-engine modular monolith structur
 <a id="current-status"></a>
 ## 2. Current Status & Research Tracks
 
-- **Phase**: **Week 3 complete (2026-11-28).**
-  - Track A: W3-01 / W3-01A / W3-01B (H3), **W3-02A** (dataset provenance and fingerprinting) and **W3-02** (comparative H1 benchmark) are done.
+- **Phase**: **Week 4 in progress (2026-12-03) — Track A `W4-01` completed.**
+  - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)).
   - Track B: **ML-01 to ML-04 merged** (ML-01 literature review pending).
-  - Next: Week 4 stay-point extraction, berth exclusion and anchorage intelligence (Track A); ML-05 (Track B).
+  - Next: W4-02 anchorage dwell analytics and informal waiting-zone clustering (Track A); ML-05 (Track B).
 - **State**:
   - Validated AIS ingestion pipeline (`zstd` Parquet + manifest, logical content fingerprints).
   - Reference Haversine `BallTree` ST-DBSCAN (`stdbscan-core-first-v1.0`) and an independent $O(N^2)$ brute-force oracle.
   - Uber H3 candidate neighborhood provider (Option B correctness contract).
+  - Stay-point extraction with berth exclusion and layered anchorage classification (W4-01).
   - Track B trajectory feature extractor (ML-04).
-  - **183 automated tests, 96% coverage**, enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
+  - **333 automated tests, 96.89% coverage**, enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
 - **W3-02 result (single host, descriptive)**:
   - H3 matches BallTree exactly at every scale.
   - H3 r8 is slower below 100k, at parity at 100k, and **1.15× faster at full scale** (143,116 rows).
   - See [W3-02 Benchmark Results](docs/03-research/w3-02-benchmark-results.md).
 - **Codebase Implementation**: Pre-alpha (`0.1.0.dev1`).
 - **Research Tracks**:
-  - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: Stay-point extraction, berth exclusion and anchorage analytics (Week 4).
+  - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: Anchorage dwell and utilization analytics (W4-02), building on W4-01 stay-points.
   - **Track B (ML Anomaly Detection Lead: Kishakya)**: Trajectory feature engineering and ML behavior anomaly detection (independent track; see [ML Research Proposal](docs/03-research/vessel-behavior-ml.md), [ML-02 Feature Specification](docs/03-research/ml-02-feature-spec.md), [ML-03 Evaluation Protocol](docs/03-research/ml-03-evaluation-protocol.md) and [Collaborator Onboarding Guide](docs/05-guides/ml-research-onboarding.md)).
   - Shared analytical storage (DuckDB), read-only FastAPI service, and geospatial map dashboard planned for Weeks 6–7.
 
@@ -169,7 +170,7 @@ Independent parallel research track with its own flexible milestone backlog (`ML
 | **W3-01B**| H3 Correctness Contract Finalization | Week 3 | **Completed** |
 | **W3-02A**| Dataset Provenance & Deterministic Fingerprinting | Week 3 | **Completed** |
 | **W3-02** | Comparative H1 Benchmarking (BallTree vs. H3) | Week 3 | **Completed** ([results](docs/03-research/w3-02-benchmark-results.md)) |
-| **W4-01** | Stay-Point Extraction & Anchorage Dwell Identification | Week 4 | Planned |
+| **W4-01** | Stay-Point Extraction & Anchorage Dwell Identification | Week 4 | **Completed** ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)) |
 | **W4-02** | Anchorage Basin Dwell & Utilization Analytics | Week 4 | Planned |
 | **W5-01** | DuckDB In-Process Analytics & Contract Integration | Week 5 | Planned |
 | **W6-01** | Read-Only FastAPI Service Implementation | Week 6 | Planned |
@@ -233,22 +234,25 @@ The canonical dataset is v1.1 (`data/processed/lalb_20250101_v1_1/`). Both v1.0 
 
 ```powershell
 # Reproduce the canonical v1.1 Parquet from the regional sample (in-memory batch pipeline; 50 kt implied-speed threshold is the default)
-uv run python -m aegismar ingest --input data/raw/sample_lalb_20250101.csv --output data/processed/lalb_20250101_v1_1
+uv run aegismar ingest --input data/raw/sample_lalb_20250101.csv --output data/processed/lalb_20250101_v1_1
 
 # Verify file SHA-256 and logical fingerprint (read-only; expect bdde2581... / d8a619f7...)
-uv run python -m aegismar fingerprint --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet
+uv run aegismar fingerprint --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet
 
 # Run reference Haversine BallTree ST-DBSCAN (--overwrite here only replaces git-ignored experiment outputs)
-uv run python -m aegismar cluster --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --output experiments/outputs/w2_01_lalb_balltree --eps-spatial-m 300 --eps-temporal-s 900 --min-samples 5 --overwrite
+uv run aegismar cluster --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --output experiments/outputs/w2_01_lalb_balltree --eps-spatial-m 300 --eps-temporal-s 900 --min-samples 5 --overwrite
 
 # Run verified H3-accelerated ST-DBSCAN
-uv run python -m aegismar cluster --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --output experiments/outputs/w3_01_lalb_h3 --provider h3 --h3-resolution 8 --eps-spatial-m 300 --eps-temporal-s 900 --min-samples 5 --overwrite
+uv run aegismar cluster --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --output experiments/outputs/w3_01_lalb_h3 --provider h3 --h3-resolution 8 --eps-spatial-m 300 --eps-temporal-s 900 --min-samples 5 --overwrite
 
 # Verify bit-for-bit graph and clustering parity between BallTree and H3
-uv run python -m aegismar verify-parity --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --eps-spatial-m 300 --eps-temporal-s 900 --min-samples 5 --h3-resolution 8
+uv run aegismar verify-parity --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --eps-spatial-m 300 --eps-temporal-s 900 --min-samples 5 --h3-resolution 8
 
 # Run the full W3-02 benchmark (about 38 min on the reference host; see docs/03-research/w3-02-benchmark-results.md)
 uv run python experiments/clustering/w3_02_benchmark.py -i data/processed/lalb_20250101_v1_1/cleaned_ais.parquet -o experiments/outputs/w3_02_benchmark_results.json
+
+# W4-01 pure-geometry berth/anchorage clearance check (committed data/reference/ only; no AIS)
+uv run python experiments/staypoint/w4_01_geometry_clearance.py
 ```
 
 ---
@@ -280,7 +284,8 @@ The repository maintains comprehensive, verified technical documentation:
   - [Collaborative Research & Engineering Plan](docs/01-project/collaboration-plan.md)
 - **Architecture & Technical Decisions**:
   - [System Architecture](docs/02-architecture/system-architecture.md)
-  - [Architecture Decision Register (ADRs 001–011)](docs/02-architecture/decisions/README.md)
+  - [Architecture Decision Register (ADRs 001–012)](docs/02-architecture/decisions/README.md)
+  - [ADR-012: Stay-Point Extraction & Berth/Anchorage Geometry](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md) and [Reference Geometry Manifest](data/reference/README.md)
 - **Research, Evidence & Evaluation**:
   - [Research Evidence Register](docs/03-research/evidence-register.md) *(Claims verification matrix)*
   - [Research Plan & Hypotheses](docs/03-research/research-plan.md)
