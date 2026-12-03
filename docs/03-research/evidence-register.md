@@ -1,10 +1,10 @@
 # Research Evidence Register & Verification Matrix
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**  
-> **Document Version:** 1.2  
+> **Document Version:** 1.3  
 > **Lifecycle Status:** Active Evidence Baseline  
 > **Maintained By:** NipunaBhanuka18 (Project Lead) & Kishakya (Track B Lead)  
-> **Last Reconciled:** 2026-11-28 (W3-02 benchmark added; v1.1 dataset reconciliation of 2026-11-25 unchanged)  
+> **Last Reconciled:** 2026-12-03 (W4-01 stay-point claims `CLM-STY-01`/`CLM-STY-02` added; W3-02 and v1.1 reconciliation unchanged)  
 
 ---
 
@@ -23,17 +23,17 @@ Every claim in this register is categorized under one of six strict evidentiary 
 
 ### Claim Accounting & Evidentiary Category Totals
 
-The register currently tracks **22 formal claims** classified across the evidentiary hierarchy:
+The register currently tracks **24 formal claims** classified across the evidentiary hierarchy:
 
 | Evidentiary Category | Claim Count | Active Claim Identifiers |
 |---|---|---|
 | **1. Implemented and Code-Inspected** | 0 | *(Baseline modules covered under Category 2 checks)* |
-| **2. Tested by Automated Checks** | 12 | `CLM-ING-01`, `CLM-ING-02`, `CLM-ING-03`, `CLM-ING-04`, `CLM-ING-05`, `CLM-SPA-01`, `CLM-SPA-02`, `CLM-CLU-01`, `CLM-CLU-02`, `CLM-CLU-03`, `CLM-CLU-06`, `CLM-ANO-05` |
-| **3. Experimentally Observed** | 7 | `CLM-ING-06`, `CLM-ING-08`, `CLM-CLU-04`, `CLM-CLU-07`, `CLM-ANO-02`, `CLM-ANO-03`, `CLM-ANO-04` |
+| **2. Tested by Automated Checks** | 13 | `CLM-ING-01`, `CLM-ING-02`, `CLM-ING-03`, `CLM-ING-04`, `CLM-ING-05`, `CLM-SPA-01`, `CLM-SPA-02`, `CLM-CLU-01`, `CLM-CLU-02`, `CLM-CLU-03`, `CLM-CLU-06`, `CLM-STY-01`, `CLM-ANO-05` |
+| **3. Experimentally Observed** | 8 | `CLM-ING-06`, `CLM-ING-08`, `CLM-CLU-04`, `CLM-CLU-07`, `CLM-STY-02`, `CLM-ANO-02`, `CLM-ANO-03`, `CLM-ANO-04` |
 | **4. Independently Reproduced** | 1 | `CLM-ING-07` |
 | **5. Reported by Development Assistant** | 1 | `CLM-CLU-05` |
 | **6. Planned or Hypothesized** | 1 | `CLM-ANO-01` |
-| **Total Tracked Claims** | **22** | |
+| **Total Tracked Claims** | **24** | |
 
 > [!CAUTION]
 > **Scientific Integrity Guardrails**:
@@ -123,6 +123,8 @@ writer-independent logical content fingerprint (`aegismar-logical-v1`, ADR-011),
 | **CLM-CLU-05** | Reported by Development Assistant | Exploratory BallTree ST-DBSCAN recorded 13.680 s uninstrumented wall time (0.077 s build, 13.341 s query, 0.262 s clustering) in development log; instrumented run recorded 38.014 s wall time with 225.83 MB peak heap in summary JSON. | `cleaned_ais.parquet` | Commit `3ece859` | `experiments/outputs/w2_01_lalb_balltree/clustering_summary.json`<br>`docs/04-development/development-log.md` | **Recorded in Log; Not Multi-Trial Benchmark** | Measured on a single workstation run; uninstrumented timing reported in dev log, instrumented timing in summary JSON; not a multi-trial benchmark. |
 | **CLM-CLU-06** | Tested by Automated Checks | Uber H3 candidate generation with empirical clearance lower bounds on calibrated resolutions (7, 8, 9), exact Haversine/temporal pruning, and fail-closed BallTree fallback for unsupported or anomalous configurations (Option B) achieves 100% recall (0 missing neighbors) against the brute-force oracle across 32 unit test fixture categories and 100% bit-for-bit CSR graph parity (13,188,256 / 13,188,256 edges, identical `indptr` and `indices`) against the BallTree reference on 143,116 real LA/LB observations (`cleaned_ais.parquet` historical v1.0, SHA-256: `4a7ca719...`, verified via `aegismar verify-parity`; clustering inputs bit-identical to canonical v1.1, §2.1). | Synthetic fixtures & `cleaned_ais.parquet` | Calibrated Res 7–9, Option B | `src/aegismar/clustering/h3_neighbors.py`<br>`tests/unit/test_h3_neighbors.py` (32 fixtures)<br>`experiments/outputs/w3_01_lalb_h3/clustering_summary.json` | **Verified** (Automated checks & real LA/LB parity pass) | Proves neighborhood candidate completeness and clustering equivalence under Option B contract on calibrated domain; formal comparative speedup benchmarking belongs to W3-02 ($H_{1,A}$). |
 | **CLM-CLU-07** | Experimentally Observed | W3-02 multi-trial benchmark (1 warm-up + 10 counterbalanced paired trials per block and scale, `detailed_timing=False`): H3 at resolutions 7, 8 and 9 reproduces BallTree exactly at 10k / 50k / 100k / full (143,116 rows). Every check gives an exact CSR graph match, recall = precision = ARI = 1.0, 13,188,256 directed edges at full scale and 0 fallbacks; the 2,000-row brute-force oracle check also passes. H3 r8 total-time speedup (BallTree / H3, ratio of means): 0.773× (10k), 0.908× (50k), 1.004× (100k; per-trial 95% CI [0.994, 1.014]) and **1.150×** at full scale (12.4074 s vs 10.7867 s; paired saving 1.6206 s [1.4917, 1.7496]; index + graph per-trial speedup 1.1543× [1.1411, 1.1676]). r7 (0.842×) and r9 (0.911×) remain slower than BallTree at full scale. Full-scale `tracemalloc` peak: BallTree 225.8 MiB, H3 r8 233.8 MiB. | Canonical v1.1 `cleaned_ais.parquet` (SHA-256 `bdde2581...`, fingerprint `d8a619f7...`) | Commit `379ec16` (`git_dirty=false`); 300 m / 900 s / MinPts 5; h3 4.5.1, scikit-learn 1.9.1, numpy 2.4.6 | [w3-02-benchmark-protocol.md](w3-02-benchmark-protocol.md); [w3-02-benchmark-results.md](w3-02-benchmark-results.md); `experiments/outputs/w3_02_benchmark_results.json` | **Verified on Local Disk** (result JSON `status = "completed"`, all parity and trial-integrity checks passed) | Single host (Windows, AMD, 16 logical CPUs), single dataset and parameter set; descriptive 95% t-intervals only; chronological prefixes; `tracemalloc` excludes native memory and RSS is not measured; 500k scale deferred. |
+| **CLM-STY-01** | Tested by Automated Checks | The W4-01 pure Python/NumPy stay-point stack (even-odd point-in-polygon with holes and closed-set boundaries; spherical point-to-segment distance; layered 2025-01-01 anchorage classifier with ADR-012 ranks, explosives overlay/fallback and deep-draft flags; berth exclusion with `BERTHED` precedence; per-vessel anchor-containment extractor) and the narrow `data/reference/` allowlist / 500 KB size / Decision 1.5 metadata repository guard pass all 150 new unit tests (64 + 22 + 64). Full suite: 333 passed, 96.89% line coverage. **Claim (a) only:** every stay-point centroid within `berth_buffer_m` of the *supplied* berth geometry is deterministically classified `BERTHED` and excluded from anchorage candidates (100%). | Synthetic fixtures; committed `data/reference/` artifacts (pure geometry, zero AIS) | ADR-012 defaults (`berth_buffer_m = 75`, `max_gap_s = 900`, 500 m / 1800 s / 1.0 kt / 3 points) | `src/aegismar/staypoint/`<br>`tests/unit/test_staypoint_geometry.py`, `tests/unit/test_reference_geometry.py`, `tests/unit/test_staypoint_extractor.py` | **Verified** (Tests pass, 2026-12-03) | Software correctness against the supplied geometry only. It is **not** evidence of real-world berth completeness (ADR-012 Claim (b): 2014 POLA lines, current-vintage ENC, weaker Long Beach coverage), which is audited post-hoc and never tuned. Spherical model (<= ~0.5% vs WGS84). |
+| **CLM-STY-02** | Experimentally Observed | A reproducible pure-geometry spherical clearance check on the committed reference artifacts (`lalb_anchorages_20250101.geojson`, 151,918 B, 22 features; `lalb_berth_infrastructure.geojson`, 407,312 B, 723 features including 164 spherical `SLCONS` pier/wharf lines) finds minimum berth-to-anchorage distances of **E 98.1 m**, **B 234.1 m** and **B-1 232.9 m**; every other commercial, deep-draft, explosives and naval zone is >= 646.2 m. No commercial anchorage overlaps a berth buffer at 25 / 50 / 75 m, and berth contact (0 m) occurs only in N (berth B 29) and A-2 Parts 1–2 (B 255, B 270). | Committed `data/reference/` artifacts (SHA-256 `7e455a15...`, `fdce702f...`); **zero AIS** | Anchorage edges densified to <= 10 m plus exact berth-vertex-to-edge distances; spherical engine, no `shapely`/`pyproj` | `experiments/staypoint/w4_01_geometry_clearance.py` (exit 0, assertions passed) | **Verified** (executed 2026-12-03) | Geometry only; says nothing about vessel behaviour. Differs from the pre-ADR UTM 11N figures by E -0.2 m, B-1 -0.4 m, B +0.6 m (sphere vs projection). P, Q and E-1 clearances are reported by the script but carry no ADR claim. |
 | **CLM-ANO-01** | Planned / Hypothesized | Multi-factor kinematic trajectory anomaly scoring will achieve at least 15 percentage points higher $F_1$ than ST-DBSCAN spatial density noise ($H_{2,A}$). | Held-out trajectory partitions (test days 2025-01-14, 2025-01-22) | Rule-based (R1) vs. density noise (B0); IF (M1) | `docs/03-research/vessel-behavior-ml.md`<br>`docs/03-research/ml-03-evaluation-protocol.md` (frozen decision rules, §8) | **Unverified Hypothesis** (Planned ML track) | Anomaly models are **not yet implemented**; the evaluation protocol and statistical decision rules are frozen in ML-03 v1.0; hypotheses remain subject to experiment. |
 | **CLM-ANO-02** | Experimentally Observed | On the canonical development day, reporting cadence is coarse: the most common intervals are 180 s (26,305 pairs) and 70 s (15,020 pairs), with a median of 70 s when the preceding ping is moving (SOG ≥ 1.5 kt). 90.0% of SOG values are < 0.5 kt; 135 of 362 vessels ever reach SOG ≥ 1.5 kt; heading is present in 63.0% of Class A and 8.8% of Class B rows. | v1.1 (`bdde2581...`) | ML-01 profile | `experiments/anomaly/ml01_profile_dataset.py` → `experiments/outputs/anomaly/ml01_profile/profile.json` | **Verified on Local Disk** | Single day (a public holiday); descriptive only. |
 | **CLM-ANO-03** | Experimentally Observed | Two feed-wide reception silences (no observation from any vessel) occur on 2025-01-01, 03:07:37–03:20:25 and 12:06:09–12:18:20 UTC, spanned by 557 of the 1,579 vessel reporting gaps > 600 s. | v1.1 | Silence > 60 s, merge ≤ 180 s (ML-02 G6/G7) | `ml01_profile_dataset.py`; `aegismar.anomaly.features.detect_outage_windows`; `tests/unit/test_anomaly.py` (real-data check) | **Verified** | Property of the receiver network on this day; cause not established. |
@@ -161,7 +163,7 @@ Because raw and processed AIS datasets and experiment output directories are exc
 # 1. Synchronize the exact locked Python environment
 uv sync --locked
 
-# 2. Verify all unit, oracle, and CLI regression tests (183 as of 2026-11-28; CI gate: coverage >= 85%)
+# 2. Verify all unit, oracle, and CLI regression tests (333 as of 2026-12-03; CI gate: coverage >= 85%)
 uv run pytest --cov=aegismar --cov-fail-under=85 -v
 
 # 3. Check code formatting, linting, and strict static types
@@ -195,4 +197,8 @@ Get-Content experiments/outputs/w2_01_lalb_balltree/clustering_summary.json
 uv run python experiments/clustering/w3_02_benchmark.py `
   -i data/processed/lalb_20250101_v1_1/cleaned_ais.parquet `
   -o experiments/outputs/w3_02_benchmark_results.json
+
+# 8. Reproduce the W4-01 reference geometry and clearance check (CLM-STY-02; pure geometry, no AIS)
+uv run python scripts/build_w4_reference_geometry.py   # needs the git-ignored raw inventory (ADR-012 §1.3)
+uv run python experiments/staypoint/w4_01_geometry_clearance.py
 ```

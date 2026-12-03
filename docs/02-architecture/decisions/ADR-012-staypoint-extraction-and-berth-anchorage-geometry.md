@@ -135,6 +135,8 @@ All sources were downloaded on 2026-12-02 to the git-ignored folder `experiments
 
 Access and use terms are listed per source in Decision 1.5. No "quay" category exists in these cells.
 
+> **Implementation note (W4-01, 2026-12-03).** The counts above come from the pre-ADR throwaway UTM 11N analysis. The deterministic runtime build (`scripts/build_w4_reference_geometry.py`, spherical distance per Decision 2.1) selects **164** ENC `SLCONS` pier/wharf lines (142 pier, 22 wharf, 34.01 km), for **723** berth-infrastructure features in total. The single extra line is `FID 2462622` (pier) at **49.989 m** spherical, 11 mm inside the 50 m threshold; a sphere-vs-projection difference of this size is expected for a line within centimetres of the threshold. The line is retained as built, without hand-editing. Lines within ±1 m of the threshold are recorded in the artifact's `metadata.selection_summary`.
+
 **Coverage.** Of the 296 ENC berth points:
 - 158 lie within 100 m of a POLA berth line.
 - 137 do not, but lie within 300 m of a POLB pier polygon ("Long Beach").
@@ -197,6 +199,8 @@ The rest of `data/` is unchanged:
 |---|---|---|---|---|---|
 | `lalb_anchorages_20250101.geojson` | 22 / 5,100 | 208.8 KB | **137.8 KB** | 127.8 KB | 420.8 KB |
 | `lalb_berth_infrastructure.geojson` | 722 / 4,350 | 362.1 KB | **302.1 KB** | 293.6 KB | 609.3 KB |
+
+**Actual generated sizes (W4-01 build, 2026-12-03).** `lalb_anchorages_20250101.geojson`: **151,918 B** (22 features). `lalb_berth_infrastructure.geojson`: **407,312 B** (723 features). Both are below the 500 KB limit. They exceed the estimates above mainly because each feature carries the Decision 1.5 per-feature provenance (`source_layer`, `source_feature_id`, `source_sha256`) and a few audit attributes, and because the berth file has one more `SLCONS` line (§1.3 implementation note).
 
 **Precision is not accuracy.** The **7-decimal precision** (about 1.1 cm of longitude at 33.7°N) only makes the GeoJSON compact and stable; it says nothing about how accurate the positions are. **Source positional accuracy** is bounded by each source's own survey or digitization accuracy (Decision 1.5), which is metres to tens of metres, not centimetres. No consumer may interpret the stored precision as accuracy.
 
@@ -365,6 +369,7 @@ Claim (a) must never be reported as evidence for claim (b).
   - the reference-file size, allowlist and metadata repository test;
   - a committed, reproducible version of the clearance/overlap script under `experiments/`;
   - evidence-register entries for the overlap and clearance figures.
+- **Implementation note (W4-01, 2026-12-03).** The runtime reference build selects **164** `SLCONS` lines (142 pier, 22 wharf, 34.01 km; **723** berth features, **407,312 B**). The pre-ADR UTM 11N analysis selected **163**. The difference is the single line `FID 2462622` (pier) at **49.989 m** spherical, 11 mm inside the 50 m threshold, which is retained without hand-editing (§1.3 note). The anchorage artifact is **151,918 B** (Decision 1.6 note). The committed clearance script is `experiments/staypoint/w4_01_geometry_clearance.py` (pure NumPy and spherical, no `shapely`/`pyproj`, no AIS).
 
 ---
 
