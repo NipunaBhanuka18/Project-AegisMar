@@ -29,7 +29,7 @@
 | **W3-01B** | Week 3 | H3 Correctness Contract Finalization | 4 h | **Completed** | W3-01A |
 | **W3-02A** | Week 3 | Dataset Provenance & Deterministic Fingerprinting | — | **Completed** | W3-01B |
 | **W3-02** | Week 3 | Comparative H1 Benchmarking (BallTree vs. H3) | 10 h | **Completed** | W3-01B, W3-02A |
-| **W4-01** | Week 4 | Stay-Point Extraction & Berth Polygon Exclusion | 15 h | Planned | W3-02 |
+| **W4-01** | Week 4 | Stay-Point Extraction & Berth Polygon Exclusion | 15 h | **Completed** | W3-02 |
 | **W4-02** | Week 4 | Anchorage Dwell Metrics & Utilization Analytics | 10 h | Planned | W4-01 |
 | **W5-01** | Week 5 | DuckDB In-Process Analytics & Contract Integration | 15 h | Planned | W3-02, W4-02 |
 | **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | Planned | W5-01 |
@@ -288,13 +288,16 @@
 ### Milestone W4-01: Stay-Point Extraction & Berth Polygon Exclusion
 - **Goal:** Detect vessel dwell periods and exclude terminal berths using spatial polygon clipping.
 - **Estimated Hours:** 15 Hours
-- **Status:** Planned
+- **Status:** **Completed** (2026-12-03; design and decisions in [ADR-012](../02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md))
 - **Dependencies:** W3-02
-- **Planned Deliverables:**
-  - `src/aegismar/staypoint/extractor.py`
-  - `src/aegismar/staypoint/berth.py` (GeoJSON berth loader and point-in-polygon filter)
-- **Acceptance Checks:**
-  - Berthed vessels are 100% excluded from anchorage candidate sets
+- **Delivered:**
+  - [`src/aegismar/staypoint/`](../../src/aegismar/staypoint/): `geometry.py` (pure NumPy point-in-polygon and spherical distances), `berth.py` (layered 2025-01-01 anchorage classifier and berth exclusion), `extractor.py` (per-vessel stay-point extraction)
+  - [`data/reference/`](../../data/reference/): allowlisted anchorage and berth-infrastructure GeoJSONs plus provenance `README.md`, built by [`scripts/build_w4_reference_geometry.py`](../../scripts/build_w4_reference_geometry.py)
+  - [`experiments/staypoint/w4_01_geometry_clearance.py`](../../experiments/staypoint/w4_01_geometry_clearance.py): pure-geometry clearance check (`CLM-STY-02`)
+  - Unit and repository-guard tests (`CLM-STY-01`)
+- **Acceptance Checks:** "Berthed vessels are 100% excluded" is split into two separate claims (ADR-012, Verification):
+  - [x] **(a) Deterministic geometric exclusion:** every stay-point within `berth_buffer_m` of the supplied berth geometry is `BERTHED` and excluded from anchorage candidates (`CLM-STY-01`)
+  - [ ] **(b) Real-world berth completeness:** bounded by source coverage (2014 POLA lines, current-vintage ENC, Long Beach gaps); audited post-hoc, never tuned, and not claimed by (a). Empirical v1.1 stay-point results will be registered from a clean committed SHA (W4-02).
 
 ### Milestone W4-02: Anchorage Dwell Metrics & Utilization Analytics
 - **Goal:** Aggregate stay-points into geographic anchorage basins and compute unique-vessel dwell statistics.
