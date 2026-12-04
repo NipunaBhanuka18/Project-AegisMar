@@ -1,4 +1,4 @@
-"""Stay-point extraction, geometry and berth/anchorage classification (ADR-012, Milestone W4-01).
+"""Stay-point extraction, classification and anchorage analytics (ADR-012, Milestones W4-01/W4-02).
 
 Pure Python/NumPy (no ``shapely``/``pyproj``). Distances use a spherical Earth with
 ``EARTH_RADIUS_METERS``; error versus WGS84 is <= ~0.5% (<= ~0.4 m at 75 m).
@@ -6,6 +6,22 @@ Pure Python/NumPy (no ``shapely``/``pyproj``). Distances use a spherical Earth w
 
 from __future__ import annotations
 
+from aegismar.staypoint.analytics import (
+    ANALYTICS_VERSION,
+    INFORMAL_ZONE_CAVEAT,
+    LABEL_CANDIDATE_INFORMAL_WAITING_ZONE,
+    VESSEL_TYPE_CATEGORIES,
+    AnchorageAnalyticsConfig,
+    AnchorageAnalyticsReport,
+    CandidateInformalZone,
+    DesignatedZoneMetrics,
+    InformalClusteringResult,
+    build_anchorage_report,
+    cluster_informal_waiting_zones,
+    compute_designated_zone_metrics,
+    run_anchorage_analytics,
+    write_anchorage_outputs,
+)
 from aegismar.staypoint.berth import (
     BERTH_BUFFER_SENSITIVITY_M,
     CLASS_ANCHORED_DESIGNATED,
@@ -62,6 +78,20 @@ from aegismar.staypoint.geometry import (
 )
 
 __all__ = [
+    "ANALYTICS_VERSION",
+    "INFORMAL_ZONE_CAVEAT",
+    "LABEL_CANDIDATE_INFORMAL_WAITING_ZONE",
+    "VESSEL_TYPE_CATEGORIES",
+    "AnchorageAnalyticsConfig",
+    "AnchorageAnalyticsReport",
+    "CandidateInformalZone",
+    "DesignatedZoneMetrics",
+    "InformalClusteringResult",
+    "build_anchorage_report",
+    "cluster_informal_waiting_zones",
+    "compute_designated_zone_metrics",
+    "run_anchorage_analytics",
+    "write_anchorage_outputs",
     "CLASSIFICATIONS",
     "DEFAULT_STUDY_BBOX",
     "EXTRACTOR_VERSION",

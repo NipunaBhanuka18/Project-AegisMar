@@ -109,7 +109,7 @@ flowchart TD
   - Provide an interchangeable engine interface allowing identical clustering passes across both spatial indexes.
 
 ### 3.6 Anchorage Analytics & Stay-Point Extraction (`aegismar.staypoint`)
-- **Status:** Planned (Week 4).
+- **Status:** Implemented (W4-01 stay-point extraction and berth/anchorage classification; W4-02 anchorage dwell analytics and candidate informal waiting zones in `aegismar.staypoint.analytics`), per [ADR-012](decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md).
 - **Responsibilities:**
   - Extract stay-points where vessel displacement remains below $\Delta D_{\text{max}}$ for duration $\ge \Delta T_{\text{min}}$.
   - Ingest GeoJSON berth and terminal polygons; perform spatial point-in-polygon tests.
@@ -143,7 +143,7 @@ flowchart TD
   - Provide deterministic command-line entry points for batch operations:
     - `aegismar ingest <raw_path> <output_dir>`
     - `aegismar cluster --engine [balltree|h3] --eps-dist <meters> --eps-time <sec>`
-    - `aegismar anchorages --berth-geojson <path>`
+    - `aegismar anchorages --input <parquet> --anchorages <geojson> --berths <geojson> --output <dir>` (implemented, W4-02): writes `anchorage_metrics.json`, `designated_anchorages.geojson`, `candidate_informal_zones.geojson` and `stay_points.geojson`
     - `aegismar anomalies --threshold <score>`
     - `aegismar serve --host 127.0.0.1 --port 8000`
 
