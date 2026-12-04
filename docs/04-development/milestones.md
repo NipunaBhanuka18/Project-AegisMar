@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.5 (2026-12-04: ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed, `vessel_anomaly_v1` export pending)  
+**Document Version:** 2.6 (2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed, `vessel_anomaly_v1` export pending)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -30,7 +30,7 @@
 | **W3-02A** | Week 3 | Dataset Provenance & Deterministic Fingerprinting | — | **Completed** | W3-01B |
 | **W3-02** | Week 3 | Comparative H1 Benchmarking (BallTree vs. H3) | 10 h | **Completed** | W3-01B, W3-02A |
 | **W4-01** | Week 4 | Stay-Point Extraction & Berth Polygon Exclusion | 15 h | **Completed** | W3-02 |
-| **W4-02** | Week 4 | Anchorage Dwell Metrics & Utilization Analytics | 10 h | Planned | W4-01 |
+| **W4-02** | Week 4 | Anchorage Dwell Metrics & Utilization Analytics | 10 h | **Completed** | W4-01 |
 | **W5-01** | Week 5 | DuckDB In-Process Analytics & Contract Integration | 15 h | Planned | W3-02, W4-02 |
 | **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | Planned | W5-01 |
 | **W7-01** | Week 7 | Interactive Geospatial Web Map Dashboard | 15 h | Planned | W6-01 |
@@ -39,6 +39,8 @@
 | **W8-02** | Week 8 | Reproducibility Package, Final Audit & Thesis Report | 10 h | Planned | W8-01 |
 
 > **Week 3 (Track A) complete — 2026-11-28.** W3-01, W3-01A, W3-01B, W3-02A and W3-02 are complete. Next gate: Week 4, W4-01 (stay-point extraction and berth polygon exclusion), then W4-02 (anchorage dwell and utilization analytics).
+
+> **Week 4 (Track A) complete — 2026-12-04.** W4-01 and W4-02 are complete. Next gate: W5-01 (DuckDB in-process analytics and contract integration).
 
 ---
 
@@ -302,13 +304,20 @@
 ### Milestone W4-02: Anchorage Dwell Metrics & Utilization Analytics
 - **Goal:** Aggregate stay-points into geographic anchorage basins and compute unique-vessel dwell statistics.
 - **Estimated Hours:** 10 Hours
-- **Status:** Planned
+- **Status:** **Completed** (2026-12-04; per [ADR-012](../02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md))
 - **Dependencies:** W4-01
-- **Planned Deliverables:**
-  - Anchorage polygon generation and utilization metrics engine
-  - Metrics export to GeoJSON and DuckDB
+- **Delivered:**
+  - [`src/aegismar/staypoint/analytics.py`](../../src/aegismar/staypoint/analytics.py): designated-anchorage utilization metrics and candidate informal waiting-zone clustering over W4-01 stay-points (W4-01 classifications are never changed)
+  - `aegismar anchorages` subcommand in [`src/aegismar/cli.py`](../../src/aegismar/cli.py): writes `anchorage_metrics.json`, `designated_anchorages.geojson`, `candidate_informal_zones.geojson` and `stay_points.geojson` with input, reference and config provenance; refuses to replace existing outputs without `--overwrite`
+  - [`tests/unit/test_staypoint_analytics.py`](../../tests/unit/test_staypoint_analytics.py): synthetic unit and CLI end-to-end tests
+- **Method:**
+  - `ANCHORED_DESIGNATED` stays are counted only in their `primary_anchorage_zone`. `deep_draft_subzone` and `special_anchorage_overlay` are separate flag rollups and are never added to zone totals; `BERTHED` stays are excluded and summarized separately.
+  - Per zone: stay count, `count(distinct mmsi)`, per-stay and per-vessel dwell hours (mean, median, min, max, p90, total; per-vessel sums one MMSI's stays), MMSI-level vessel-type mix, and day-truncated / near-boundary stay counts (kept, so their dwell is a lower bound).
+  - `CANDIDATE_INFORMAL_WAITING_ZONE`: haversine DBSCAN over `STATIONARY_UNDESIGNATED` centroids (`informal_eps_m = 500`, `informal_min_stays = 3`), kept only with `informal_min_unique_vessels = 2` or more distinct MMSIs. Stays outside a qualifying cluster stay `STATIONARY_UNDESIGNATED`. Parameters are initial hypotheses and are never tuned on AIS output (ADR-012 Decision 1.4).
+  - **Caveat:** candidate zones are unconfirmed hypotheses. They can be recreational marinas, moorings or berths missing from the berth layer (the berth-coverage gaps behind claim (b) of W4-01), and need independent verification.
 - **Acceptance Checks:**
-  - Anchorage dwell hours and vessel counts are accurately aggregated by `MMSI`
+  - [x] Anchorage dwell hours and vessel counts are aggregated by `MMSI` (unique-vessel deduplication, per-vessel dwell and no sub-zone/overlay double counting are covered by synthetic tests)
+  - [ ] Empirical v1.1 anchorage results registered in the evidence register from a clean committed SHA (pending; together with the W4-01 claim (b) berth-completeness audit)
 
 ### Milestone W5-01: DuckDB In-Process Analytics & Contract Integration
 - **Goal:** Integrate in-process DuckDB analytical query layer over Parquet partitions, generate precomputed GeoJSON layers, and establish contract ingestion validation for the provisional `vessel_anomaly_v1` GeoJSON schema.

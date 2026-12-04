@@ -25,6 +25,20 @@ from aegismar.clustering.types import load_clustering_dataset_from_parquet
 from aegismar.common.constants import DEFAULT_IMPLIED_SPEED_THRESHOLD_KNOTS
 from aegismar.ingestion.pipeline import run_ingestion_pipeline
 from aegismar.ingestion.provenance import compute_content_fingerprint, compute_file_sha256
+from aegismar.staypoint.analytics import (
+    OUTPUT_FILES,
+    AnchorageAnalyticsConfig,
+    run_anchorage_analytics,
+    write_anchorage_outputs,
+)
+from aegismar.staypoint.extractor import StayPointConfig
+
+DEFAULT_ANCHORAGES_INPUT = "data/processed/lalb_20250101_v1_1/cleaned_ais.parquet"
+DEFAULT_ANCHORAGES_GEOJSON = "data/reference/lalb_anchorages_20250101.geojson"
+DEFAULT_BERTHS_GEOJSON = "data/reference/lalb_berth_infrastructure.geojson"
+DEFAULT_ANCHORAGES_OUTPUT = "experiments/outputs/w4_02_anchorages"
+_STAY_DEFAULTS = StayPointConfig()
+_ANALYTICS_DEFAULTS = AnchorageAnalyticsConfig()
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -229,6 +243,86 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Emit the fingerprint report as JSON",
+    )
+
+    # Anchorage dwell analytics subcommand (W4-02, ADR-012)
+    anchorages_parser = subparsers.add_parser(
+        "anchorages",
+        help=(
+            "Extract stay-points, compute designated-anchorage dwell metrics by unique MMSI and "
+            "candidate informal waiting zones (read-only on the input Parquet)"
+        ),
+    )
+    anchorages_parser.add_argument(
+        "--input",
+        "-i",
+        type=str,
+        default=DEFAULT_ANCHORAGES_INPUT,
+        help=f"Canonical cleaned AIS Parquet file (default: {DEFAULT_ANCHORAGES_INPUT})",
+    )
+    anchorages_parser.add_argument(
+        "--anchorages",
+        type=str,
+        default=DEFAULT_ANCHORAGES_GEOJSON,
+        help=f"Anchorage reference GeoJSON (default: {DEFAULT_ANCHORAGES_GEOJSON})",
+    )
+    anchorages_parser.add_argument(
+        "--berths",
+        type=str,
+        default=DEFAULT_BERTHS_GEOJSON,
+        help=f"Berth-infrastructure reference GeoJSON (default: {DEFAULT_BERTHS_GEOJSON})",
+    )
+    anchorages_parser.add_argument(
+        "--output",
+        "-o",
+        type=str,
+        default=DEFAULT_ANCHORAGES_OUTPUT,
+        help=f"Output directory for metrics and GeoJSON (default: {DEFAULT_ANCHORAGES_OUTPUT})",
+    )
+    anchorages_parser.add_argument(
+        "--max-gap-s",
+        type=float,
+        default=_STAY_DEFAULTS.max_gap_s,
+        help=f"Stay-point max_gap_s in seconds (default: {_STAY_DEFAULTS.max_gap_s})",
+    )
+    anchorages_parser.add_argument(
+        "--berth-buffer-m",
+        type=float,
+        default=_STAY_DEFAULTS.berth_buffer_m,
+        help=f"Berth exclusion buffer in meters (default: {_STAY_DEFAULTS.berth_buffer_m})",
+    )
+    anchorages_parser.add_argument(
+        "--informal-eps-m",
+        type=float,
+        default=_ANALYTICS_DEFAULTS.informal_eps_m,
+        help=(
+            "DBSCAN radius in meters for informal waiting zones "
+            f"(default: {_ANALYTICS_DEFAULTS.informal_eps_m})"
+        ),
+    )
+    anchorages_parser.add_argument(
+        "--informal-min-stays",
+        type=int,
+        default=_ANALYTICS_DEFAULTS.informal_min_stays,
+        help=(
+            "DBSCAN min_samples (stays) for informal waiting zones "
+            f"(default: {_ANALYTICS_DEFAULTS.informal_min_stays})"
+        ),
+    )
+    anchorages_parser.add_argument(
+        "--informal-min-unique-vessels",
+        type=int,
+        default=_ANALYTICS_DEFAULTS.informal_min_unique_vessels,
+        help=(
+            "Minimum distinct MMSIs for a candidate informal waiting zone "
+            f"(default: {_ANALYTICS_DEFAULTS.informal_min_unique_vessels})"
+        ),
+    )
+    anchorages_parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        default=False,
+        help="Allow overwriting existing anchorage output files",
     )
 
     return parser
@@ -520,6 +614,91 @@ def handle_fingerprint(args: argparse.Namespace) -> int:
     return 0
 
 
+def handle_anchorages(args: argparse.Namespace) -> int:
+    """Execute the W4-02 anchorage analytics subcommand."""
+    print("=================================================================")
+    print("Project AegisMar - Anchorage Dwell Analytics (W4-02, ADR-012)")
+    print("=================================================================")
+    print(f"Input Parquet:            {args.input}")
+    print(f"Anchorages GeoJSON:       {args.anchorages}")
+    print(f"Berths GeoJSON:           {args.berths}")
+    print(f"Output Dir:               {args.output}")
+    print(f"max_gap_s:                {args.max_gap_s} s")
+    print(f"berth_buffer_m:           {args.berth_buffer_m} m")
+    print(f"informal_eps_m:           {args.informal_eps_m} m")
+    print(f"informal_min_stays:       {args.informal_min_stays}")
+    print(f"informal_min_unique_vessels: {args.informal_min_unique_vessels}")
+    print("-----------------------------------------------------------------")
+
+    try:
+        config = AnchorageAnalyticsConfig(
+            stay_point_config=StayPointConfig(
+                max_gap_s=args.max_gap_s, berth_buffer_m=args.berth_buffer_m
+            ),
+            informal_eps_m=args.informal_eps_m,
+            informal_min_stays=args.informal_min_stays,
+            informal_min_unique_vessels=args.informal_min_unique_vessels,
+        )
+        output_dir = Path(args.output)
+        if not args.overwrite:
+            # Fail before the (slow) extraction rather than after it.
+            existing = sorted(
+                str(output_dir / n) for n in OUTPUT_FILES if (output_dir / n).exists()
+            )
+            if existing:
+                raise FileExistsError(", ".join(existing))
+        report = run_anchorage_analytics(args.input, args.anchorages, args.berths, config)
+        paths = write_anchorage_outputs(report, output_dir, overwrite=args.overwrite)
+    except FileNotFoundError as e:
+        print(f"Error: Input file not found: {e}", file=sys.stderr)
+        return 1
+    except FileExistsError as e:
+        print(f"Error: Output artifact exists: {e}", file=sys.stderr)
+        print("Hint: Pass --overwrite to permit replacement.", file=sys.stderr)
+        return 1
+    except ValueError as e:
+        print(f"Error: Invalid anchorage analytics input or configuration: {e}", file=sys.stderr)
+        return 1
+    except Exception as e:
+        print(f"Fatal error during anchorage analytics: {e}", file=sys.stderr)
+        return 1
+
+    extraction = report.extraction
+    summary = report.designated_summary
+    berth = report.berth_exclusion
+    informal = report.informal
+    print("\nAnchorage Analytics Completed Successfully!")
+    print("-----------------------------------------------------------------")
+    print(f"Stay-Points:              {len(extraction.stay_points):,}")
+    for name, count in extraction.class_counts.items():
+        vessels = extraction.unique_vessels_by_class[name]
+        print(f"  {name + ':':<25} {count:,} stays / {vessels:,} vessels")
+    print(
+        f"Designated (all zones):   {summary['stay_count']:,} stays / "
+        f"{summary['unique_vessel_count']:,} unique MMSI"
+    )
+    for zone in report.designated_zones:
+        if zone.stay_count:
+            median = zone.per_vessel_dwell_hours["median"]
+            print(
+                f"  {zone.zone_id:<22} {zone.stay_count:>4} stays / "
+                f"{zone.unique_vessel_count:>4} MMSI, median per-vessel dwell {median:.2f} h"
+            )
+    print(
+        f"Berthed (excluded):       {berth['berthed_stays']:,} stays / "
+        f"{berth['berthed_unique_vessels']:,} vessels"
+    )
+    print(
+        f"Candidate informal zones: {len(informal.zones)} "
+        f"({informal.clustered_stays} of {informal.undesignated_stays} undesignated stays; "
+        f"{len(informal.rejected_clusters)} clusters rejected by unique-vessel threshold)"
+    )
+    for name, path in paths.items():
+        print(f"Artifact:                 {path}  [{name}]")
+    print("=================================================================")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Main CLI entrypoint."""
     parser = build_parser()
@@ -533,6 +712,8 @@ def main(argv: list[str] | None = None) -> int:
         return handle_verify_parity(args)
     if args.command == "fingerprint":
         return handle_fingerprint(args)
+    if args.command == "anchorages":
+        return handle_anchorages(args)
     parser.print_help()
     return 0
 

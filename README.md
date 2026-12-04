@@ -25,17 +25,17 @@ The platform operates as a collaborative, multi-engine modular monolith structur
 <a id="current-status"></a>
 ## 2. Current Status & Research Tracks
 
-- **Phase**: **Week 4 in progress (2026-12-03) — Track A `W4-01` completed.**
-  - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)).
+- **Phase**: **Week 4 complete (2026-12-04) — Track A `W4-01` and `W4-02` completed.**
+  - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)). **W4-02** adds `aegismar anchorages`: designated-anchorage dwell metrics by unique MMSI and `CANDIDATE_INFORMAL_WAITING_ZONE` clustering of undesignated stays (unconfirmed candidates; they can be marinas or berth-coverage gaps).
   - Track B: **ML-01 to ML-04 merged** (ML-01 literature review pending). **ML-05 evaluation completed** on the held-out test days (PR #12): H-ML1 supported (R1 beats the density-noise baseline B0 by 0.415 F1), H-ML2 not established (Isolation Forest does not beat R1). See [ML-05 results](docs/03-research/ml-05-evaluation-results.md).
-  - Next: W4-02 anchorage dwell analytics and informal waiting-zone clustering (Track A); ML-05 `vessel_anomaly_v1` incident export (Track B).
+  - Next: W5-01 DuckDB in-process analytics and `vessel_anomaly_v1` contract integration (Track A); ML-05 `vessel_anomaly_v1` incident export (Track B).
 - **State**:
   - Validated AIS ingestion pipeline (`zstd` Parquet + manifest, logical content fingerprints).
   - Reference Haversine `BallTree` ST-DBSCAN (`stdbscan-core-first-v1.0`) and an independent $O(N^2)$ brute-force oracle.
   - Uber H3 candidate neighborhood provider (Option B correctness contract).
-  - Stay-point extraction with berth exclusion and layered anchorage classification (W4-01).
+  - Stay-point extraction with berth exclusion and layered anchorage classification (W4-01), and anchorage dwell analytics by unique MMSI with candidate informal waiting zones (W4-02).
   - Track B trajectory feature extractor (ML-04), and the ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline) with the perturbation harness and evaluation runners (PR #12).
-  - **369 automated tests, 97.29% coverage** (local run including ML-05, 2026-12-04), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
+  - **422 automated tests, 97.43% coverage** (local run including W4-02 and ML-05, 2026-12-04), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
 - **W3-02 result (single host, descriptive)**:
   - H3 matches BallTree exactly at every scale.
   - H3 r8 is slower below 100k, at parity at 100k, and **1.15× faster at full scale** (143,116 rows).
@@ -47,7 +47,7 @@ The platform operates as a collaborative, multi-engine modular monolith structur
   - See [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) (§9 below for the summary table).
 - **Codebase Implementation**: Pre-alpha (`0.1.0.dev1`).
 - **Research Tracks**:
-  - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: Anchorage dwell and utilization analytics (W4-02), building on W4-01 stay-points.
+  - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: DuckDB in-process analytics and `vessel_anomaly_v1` contract integration (W5-01), building on W4-02 anchorage analytics.
   - **Track B (ML Anomaly Detection Lead: Kishakya)**: ML-01 to ML-04 done (ML-01 literature review pending) and the ML-05 evaluation done; next is the explainable incident export in the `vessel_anomaly_v1` GeoJSON contract, with fields to be agreed with Track A first (consumed by W5-01). Independent track; see [ML Research Proposal](docs/03-research/vessel-behavior-ml.md), [ML-02 Feature Specification](docs/03-research/ml-02-feature-spec.md), [ML-03 Evaluation Protocol](docs/03-research/ml-03-evaluation-protocol.md), [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) and [Collaborator Onboarding Guide](docs/05-guides/ml-research-onboarding.md).
   - Shared analytical storage (DuckDB), read-only FastAPI service, and geospatial map dashboard planned for Weeks 6–7.
 
@@ -194,7 +194,7 @@ Independent parallel research track with its own flexible milestone backlog (`ML
 | **W3-02A**| Dataset Provenance & Deterministic Fingerprinting | Week 3 | **Completed** |
 | **W3-02** | Comparative H1 Benchmarking (BallTree vs. H3) | Week 3 | **Completed** ([results](docs/03-research/w3-02-benchmark-results.md)) |
 | **W4-01** | Stay-Point Extraction & Anchorage Dwell Identification | Week 4 | **Completed** ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)) |
-| **W4-02** | Anchorage Basin Dwell & Utilization Analytics | Week 4 | Planned |
+| **W4-02** | Anchorage Basin Dwell & Utilization Analytics | Week 4 | **Completed** (`aegismar anchorages`) |
 | **W5-01** | DuckDB In-Process Analytics & Contract Integration | Week 5 | Planned |
 | **W6-01** | Read-Only FastAPI Service Implementation | Week 6 | Planned |
 | **W7-01** | Geospatial Incident Dashboard & End-to-End Demo | Week 7 | Planned |
@@ -306,6 +306,9 @@ uv run python experiments/clustering/w3_02_benchmark.py -i data/processed/lalb_2
 
 # W4-01 pure-geometry berth/anchorage clearance check (committed data/reference/ only; no AIS)
 uv run python experiments/staypoint/w4_01_geometry_clearance.py
+
+# W4-02 anchorage dwell analytics (read-only on the input; refuses to overwrite without --overwrite)
+uv run aegismar anchorages --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --output experiments/outputs/w4_02_anchorages
 ```
 
 ### Track B (Anomaly Detection) Experiments
