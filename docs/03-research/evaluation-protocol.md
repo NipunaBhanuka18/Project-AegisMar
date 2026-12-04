@@ -70,10 +70,11 @@ To prevent circular reasoning between spatial indexing data structures:
 ## 3. Trajectory Anomaly Detection Evaluation Protocol
 
 > [!IMPORTANT]
-> **Superseded for Track B (2026-11-24).** The frozen [ML-03 Track B Evaluation Protocol v1.0](ml-03-evaluation-protocol.md)
-> is the authoritative anomaly-evaluation procedure. In particular:
-> - §3.1 "Days 1–14 / Days 15–21" is replaced by one development day (2025-01-01, vessel-disjoint
->   70/30 split) plus two held-out test days (2025-01-14, 2025-01-22) (ML-03 §3).
+> **Superseded for Track B (2026-11-24; updated 2026-12-04).** The frozen [ML-03 Track B Evaluation Protocol v1.2](ml-03-evaluation-protocol.md)
+> is the authoritative anomaly-evaluation procedure; its executed results are in
+> [ml-05-evaluation-results.md](ml-05-evaluation-results.md). In particular:
+> - §3.1 "Days 1–14 / Days 15–21" is replaced by two development days (2025-01-01 and 2025-01-08,
+>   joint vessel-disjoint 70/30 split; ML-03 v1.1) plus two held-out test days (2025-01-14, 2025-01-22) (ML-03 §3).
 > - §3.2 perturbation bounds are replaced by five perturbation types with severity sweeps (ML-03 §4).
 > - §3.3 "optimal $F_1$ threshold" is replaced by thresholds selected on the validation split; the
 >   test-day optimum is reported only as a labelled oracle bound (ML-03 §6.3).

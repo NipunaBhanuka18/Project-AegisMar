@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.4 (2026-11-28: W3-02A added; W3-02 and ML-04 marked completed)  
+**Document Version:** 2.5 (2026-12-04: ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed, `vessel_anomaly_v1` export pending)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -54,7 +54,7 @@
 | **ML-02** | Phase 2 | Vessel Trajectory Kinematic Feature Specification | 15 h | **Completed** | ML-01 (profiling) |
 | **ML-03** | Phase 3 | Baseline Models & Evaluation Protocol Freezing | 15 h | **Completed** | ML-02 |
 | **ML-04** | Phase 4 | Feature Engineering Module & Baseline Experiments | 20 h | **Completed** (PR #6) | ML-03, `cleaned_ais.parquet` |
-| **ML-05** | Phase 5 | Anomaly Model Evaluation & `vessel_anomaly_v1` Export | 20 h | Planned | ML-04 |
+| **ML-05** | Phase 5 | Anomaly Model Evaluation & `vessel_anomaly_v1` Export | 20 h | **In Progress** (evaluation completed on the test days, PR #12; `vessel_anomaly_v1` export pending) | ML-04 |
 
 ---
 
@@ -424,6 +424,7 @@
 - **Deliverables:**
   - [`docs/03-research/ml-03-evaluation-protocol.md`](../03-research/ml-03-evaluation-protocol.md) v1.0 (frozen): development day D0 = 2025-01-01 with a stratified vessel-disjoint 70/30 split (seed 42); held-out test days T1 = 2025-01-14 and T2 = 2025-01-22 behind a test-day firewall; perturbation types A1/A2/B/C1/C2 with severity sweeps; baselines B0 (tuned ST-DBSCAN noise), R1 (ECDF-calibrated rules), M1 (Isolation Forest), M2 (LOF); metrics and cluster-bootstrap decision rules; decisions D7–D14 accepted
   - T1/T2 downloaded, sliced and ingested with integrity checks only (2026-11-23): `lalb_20250114` 121,742 rows / 348 vessels; `lalb_20250122` 119,750 rows / 356 vessels
+  - **Amendments before any test-day inspection (PR #13):** v1.1 (2026-11-25, D15–D18) adds the second development day D0B = 2025-01-08 (DEV = D0 ∪ D0B, joint MMSI-grouped split), relaxes the eligibility rules and removes the 120-min gap configurations; v1.2 (2026-11-27, D19) makes eligible-context windows the primary evaluation population and the B0 negative control mandatory. v1.2 is the frozen protocol used by ML-05.
 - **Acceptance Checks:**
   - [x] Data leakage prevented: vessel-disjoint partition, validation-only threshold selection, test-day firewall
   - [x] Perturbations parameterized, with severity sweeps and recorded seeds
@@ -443,11 +444,16 @@
 ### Milestone ML-05: Anomaly Model Evaluation & `vessel_anomaly_v1` Export
 - **Goal:** Implement rule-based scorer and Isolation Forest model. Evaluate PR-AUC, precision, recall, and false alarm rates against density noise baselines. Export explainable incident GeoJSON adhering to `vessel_anomaly_v1`.
 - **Estimated Hours:** 20 Hours
-- **Status:** Planned
+- **Status:** **In Progress** — evaluation completed (PR #12; single final test-day evaluation run 2026-12-04); `vessel_anomaly_v1` export pending
 - **Dependencies:** ML-04
-- **Planned Deliverables:**
-  - `src/aegismar/anomaly/rules.py` and `src/aegismar/anomaly/models.py`
-  - `src/aegismar/anomaly/evaluation.py`
-  - Exported `vessel_anomaly_v1` GeoJSON artifacts ready for DuckDB ingestion
+- **Deliverables (completed):**
+  - `src/aegismar/anomaly/rules.py` (R1 rule scorer with primary-factor attribution) and `src/aegismar/anomaly/models.py` (M1 Isolation Forest, M2 LOF, B0 ST-DBSCAN noise baseline)
+  - `src/aegismar/anomaly/evaluation.py` (perturbation harness, eligibility, labels, metrics, vessel bootstrap) and `src/aegismar/anomaly/final_evaluation.py` (freeze guards, ML-03 §8 decision rules)
+  - Stage 3 validation (`experiments/anomaly/ml05_validation_run.py`); thresholds and models frozen at `9ee56b4`, tag `ml05-freeze-v1`
+  - Stage 4 single final evaluation on T1/T2 (`experiments/anomaly/ml05_test_evaluation.py`); results in [`ml-05-evaluation-results.md`](../03-research/ml-05-evaluation-results.md): **H-ML1 supported** (ΔF1 R1 − B0 = 0.415, one-sided 95% lower bound 0.385), **H-ML2 not established** (ΔPR-AUC M1 − R1 = −0.075)
+- **Deliverables (pending):**
+  - Exported `vessel_anomaly_v1` GeoJSON artifacts ready for DuckDB ingestion (contract fields to be confirmed with the Track A lead first; ADR-010)
 - **Acceptance Checks:**
-  - Rule-based and ML models evaluated on held-out splits; incident outputs validate against `vessel_anomaly_v1` schema; factor attributions provide physical explanations for 100% of alerts
+  - [x] Rule-based and ML models evaluated on held-out splits (test days 2025-01-14 and 2025-01-22, vessels not in DEV-train)
+  - [ ] Incident outputs validate against `vessel_anomaly_v1` schema
+  - [ ] Factor attributions provide physical explanations for 100% of alerts (R1 gives a primary factor for every window it scores; to be confirmed for the exported incidents)

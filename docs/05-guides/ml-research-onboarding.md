@@ -1,7 +1,7 @@
 # ML Research Collaborator Onboarding Guide
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**  
-> **Document Version:** 1.2 (updated 2026-11-24 after ML-01–ML-03; see §14)  
+> **Document Version:** 1.3 (updated 2026-12-04 after the ML-05 evaluation; see §14)  
 > **Target Audience:** Kishakya (ML Research Collaborator, Track B Lead) & Academic Collaborators  
 > **Track:** Track B — ML-Based Vessel Behavior Intelligence  
 > **Platform Lead:** NipunaBhanuka18  
@@ -39,10 +39,11 @@ As an AI research engineer, it is essential to distinguish between **what is cur
   - Independent brute-force $O(N^2)$ geodesic test oracle (`BruteForceNeighborhoodOracle`).
   - Uber H3 candidate neighborhood provider (`H3NeighborhoodProvider`, Track A W3-01/W3-01B) with verified neighborhood parity against the BallTree reference on the LA/LB dataset.
   - Track B data tooling: ML-01 dataset profiling (`experiments/anomaly/ml01_profile_dataset.py`), ML-02 drift breakdown (`experiments/anomaly/ml02_drift_breakdown.py`), and the NOAA bounding-box slicer (`scripts/slice_noaa_bbox.py`).
-  - 92 automated tests in `tests/` with 94% total code coverage (measured 2026-11-24 on `main` @ `c4b9344`).
+  - Trajectory kinematic feature extraction per [ML-02 v1.0](../03-research/ml-02-feature-spec.md) (`aegismar.anomaly.features`, ML-04, PR #6).
+  - ML-05 detectors and evaluation (PR #12): R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline B0, the perturbation harness, and the single final test-day evaluation under [ML-03 v1.2](../03-research/ml-03-evaluation-protocol.md) ([results](../03-research/ml-05-evaluation-results.md)).
+  - 369 automated tests in `tests/` with 97.29% total code coverage (local run including ML-05, 2026-12-04).
 - **Specified but Not Yet Implemented**:
-  - Trajectory kinematic feature extraction — specified in [ML-02 v1.0](../03-research/ml-02-feature-spec.md); implementation is ML-04.
-  - Rule-based scoring, Isolation Forest / LOF models and the perturbation harness — evaluation frozen in [ML-03 v1.0](../03-research/ml-03-evaluation-protocol.md); implementation is ML-05.
+  - Explainable incident export in the provisional `vessel_anomaly_v1` GeoJSON contract (remaining part of ML-05; fields to be confirmed with the Track A lead, [ADR-010](../02-architecture/decisions/ADR-010-separate-integrated-behavioral-ml-workstream.md)).
 - **Planned / Hypothesized (Not Yet Implemented)**:
   - Comparative H1 benchmarking, BallTree vs. H3 (Track A, W3-02).
   - Vessel stay-point extraction and berth polygon exclusion (Track A, Week 4).
@@ -168,6 +169,11 @@ held-out test days defined in [ML-03 §3.1](../03-research/ml-03-evaluation-prot
 **test-day firewall**: only integrity checks (hashes, row and vessel counts, time range) are allowed on
 these days until the final evaluation.
 
+On 2026-12-04 both test days were re-ingested from clean `main` (`384a6f8`) into new folders
+`data/processed/lalb_20250114_v1_1/` and `data/processed/lalb_20250122_v1_1/` so that they carry full
+manifest provenance (the Parquet bytes are identical to the earlier ingest). The single final evaluation
+used these folders and has now been run (ML-05); it must not be re-run for new results.
+
 ---
 
 ## 7. Existing Modules Relevant to ML Research
@@ -237,7 +243,7 @@ Keep these real-world constraints in mind when designing your models:
 1. **No Ground Truth for Malicious Behavior**: Public AIS feeds do not label "rogue" ships. Our primary quantitative evaluation relies on documented synthetic perturbations injected into clean trajectories.
 2. **Terrestrial AIS Coverage Blind Spots**: Receiver antenna shielding or line-of-sight limits near port cranes can cause 15–30 minute gaps that are innocent coverage drops, not deliberate transponder blackouts. ML-01 also found two **feed-wide** silences on 2025-01-01 (03:07:37–03:20:25 and 12:06:09–12:18:20 UTC) that account for 557 of 1,579 vessel gaps > 600 s; gap features must be outage-aware (ML-02 §6).
 3. **Low-Speed Gyro Drift**: At speeds under $1.5\text{ knots}$, GPS Course Over Ground (COG) swings erratically. Always guard drift angle calculations ($|\text{COG} - \text{Heading}|$) with a minimum speed check ($\text{SOG} \ge 1.5\text{ kt}$; ML-02 guard G1).
-4. **Limited Temporal Scope**: Development uses one day (2025-01-01, a public holiday; 143k pings). Evaluation adds two held-out days (2025-01-14 and 2025-01-22; ML-03 §3.1). Models must not assume weeks of historical training data for individual ships.
+4. **Limited Temporal Scope**: Development uses two days (2025-01-01, a public holiday, and 2025-01-08; ML-03 v1.1). Evaluation adds two held-out days (2025-01-14 and 2025-01-22; ML-03 §3.1). Models must not assume weeks of historical training data for individual ships.
 5. **Coarse Reporting Cadence**: The NOAA data arrives at roughly 70 s (moving Class A) to 180 s intervals, not raw 2–10 s AIS, so "instantaneous" rates are interval averages (ML-02 C1, C3).
 
 ---
@@ -250,13 +256,14 @@ Here is a recommended starting sequence for your research track (no fixed deadli
   - [x] Inspect `cleaned_ais.parquet` schema and distributions (`experiments/anomaly/ml01_profile_dataset.py`).
   - [ ] Review key maritime anomaly literature (e.g., kinematic rules, trajectory windowing, Isolation Forests) and write summary notes.
 - **ML-02: Vessel Trajectory Feature Specification** — *completed* ([v1.0](../03-research/ml-02-feature-spec.md)).
-- **ML-03: Freeze Baseline Models and Evaluation Protocol** — *completed* ([v1.0](../03-research/ml-03-evaluation-protocol.md)); held-out days 2025-01-14 and 2025-01-22 downloaded, sliced, ingested and integrity-checked.
-- **ML-04: Feature Engineering Module & Baseline Experiments** — *next*:
+- **ML-03: Freeze Baseline Models and Evaluation Protocol** — *completed* ([v1.2](../03-research/ml-03-evaluation-protocol.md), amended twice before any test-day inspection); held-out days 2025-01-14 and 2025-01-22 downloaded, sliced, ingested and integrity-checked.
+- **ML-04: Feature Engineering Module & Baseline Experiments** — *completed* (PR #6):
   - Implement `src/aegismar/anomaly/features.py` exactly as specified in ML-02, with the ML-02 §11 verification cases in `tests/unit/test_anomaly.py`.
   - Build the D0 vessel partition (ML-03 §3.2) and record its hash.
   - Extract features for the development day (2025-01-01) and log a reproducible experiment under `experiments/outputs/anomaly/`.
-- **ML-05: Anomaly Model Evaluation & `vessel_anomaly_v1` Export**:
-  - Perturbation harness, R1 rule scorer, Isolation Forest / LOF, and the single frozen test-day evaluation, all per ML-03.
+- **ML-05: Anomaly Model Evaluation & `vessel_anomaly_v1` Export** — *in progress*:
+  - [x] Perturbation harness, R1 rule scorer, Isolation Forest / LOF, and the single frozen test-day evaluation, all per ML-03 (PR #12; [results](../03-research/ml-05-evaluation-results.md)).
+  - [ ] Export explainable incidents as `vessel_anomaly_v1` GeoJSON (contract fields confirmed with the Track A lead first).
 
 Welcome aboard! Feel free to raise questions, suggest alternative modeling ideas, and adapt the proposal to match your research interests.
 
@@ -267,4 +274,5 @@ Welcome aboard! Feel free to raise questions, suggest alternative modeling ideas
 | Version | Date | Change |
 |---|---|---|
 | 1.1 | 2026-11-22 | Collaborator onboarding baseline. |
+| 1.3 | 2026-12-04 | Updated implemented/specified status after ML-04 and the ML-05 evaluation (369 tests, 97.29% coverage); development now uses two days (ML-03 v1.1); recorded the re-ingested test-day folders `_v1_1`; updated the ML backlog (ML-04 completed, ML-05 in progress with the `vessel_anomaly_v1` export pending). |
 | 1.2 | 2026-11-24 | Corrected the Haversine import example (`haversine_distance_meters`); documented the on-disk row order; added the `scripts/slice_noaa_bbox.py` slicing step with verified expected results; updated implemented/planned status (H3 implemented; 92 tests, 94% coverage); linked ML-02/ML-03; added the held-out test days, outage and cadence limitations; updated the ML backlog status. |

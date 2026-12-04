@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.3 (2026-11-28: Week 3 Track A completed)  
+**Document Version:** 2.4 (2026-12-04: ML-03 v1.2 recorded; ML-05 evaluation completed, export pending)  
 **Status:** Approved Roadmap (Collaborative Dual-Track Architecture)  
 **Track A Capacity:** 200 Hours (8 Weeks @ 25 Hours/Week) — Lead: NipunaBhanuka18  
 **Track B Capacity:** Independent Parallel Track — Lead: Kishakya *(independent flexible schedule)*  
@@ -126,6 +126,7 @@ The machine learning anomaly detection research track proceeds in parallel with 
   - Parameterize synthetic perturbation types (speed jumps, crabbing, coverage dropouts) with maritime physical bounds.
   - *Deliverable*: Evaluation protocol document and perturbation configuration schema.
   - *Status (2026-11-24)*: **Completed** — [ML-03 v1.0](../03-research/ml-03-evaluation-protocol.md) (frozen); test days 2025-01-14 and 2025-01-22 ingested.
+  - *Amended (2026-11-25 / 2026-11-27, before any test-day inspection)*: v1.1 adds the second development day 2025-01-08 with a joint vessel split; v1.2 makes eligible-context windows the primary evaluation population (PR #13).
 - **ML-04: First Reproducible Feature-Engineering Experiment**:
   - Implement `src/aegismar/anomaly/features.py` with comprehensive unit tests (`tests/unit/test_anomaly.py`).
   - Extract feature representations for the development day (2025-01-01) and log reproducible experiment artifacts under `experiments/outputs/anomaly/`. Held-out test days stay behind the ML-03 firewall.
@@ -136,4 +137,5 @@ The machine learning anomaly detection research track proceeds in parallel with 
   - Evaluate PR-AUC, precision, recall, and false alarm rates on held-out splits.
   - Export explainable incident GeoJSON conforming to the `vessel_anomaly_v1` contract for DuckDB ingestion.
   - *Deliverable*: Anomaly scoring modules, evaluation benchmark logs, and verified incident GeoJSON.
+  - *Status (2026-12-04)*: **In Progress** — detectors, perturbation harness and the single final test-day evaluation completed (PR #12; [results](../03-research/ml-05-evaluation-results.md): H-ML1 supported, H-ML2 not established). `vessel_anomaly_v1` export pending.
 

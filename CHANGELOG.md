@@ -10,6 +10,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation - Track B ML-05 Evaluation Results (2026-12-04)
+- **New:** [`docs/03-research/ml-05-evaluation-results.md`](docs/03-research/ml-05-evaluation-results.md) records the single final test-day evaluation (provenance, all ML-03 §6/§7 metrics, the §8 hypothesis tests, the negative control, limitations and reproduction commands) and summarises the stage 3 validation for comparison.
+- **Evidence Register v1.4:** `CLM-ANO-01` (H-ML1) moved from *Planned / Hypothesized* to *Experimentally Observed* with the result; new claims `CLM-ANO-06` (H-ML2 not established), `CLM-ANO-07` (clean false alarms and sensitivity at the frozen thresholds) and `CLM-ANO-08` (ML-05 automated checks); new §2.2 "Track B Evaluation Datasets" with the hashes of all four Track B days; new §4 item "Detects Injected Faults vs. Detects Real Maritime Anomalies"; 27 claims in total.
+- **Status updates:** README, START-HERE, roadmap (v2.4), milestones (v2.5), ML onboarding guide (v1.3), system architecture §3.7 and PROJECT_STATE now show ML-03 v1.2 and ML-05 as *In Progress* (evaluation completed, `vessel_anomaly_v1` export pending). ML-05 is **not** marked completed because the export acceptance checks are still open.
+- **Evaluation Protocol §3:** the superseded-by-ML-03 note now points to v1.2 (two development days) and to the ML-05 results.
+- **Research Plan / ML Proposal (v1.3):** H2 gets a dated result note; the proposal's 2026-11-22 integrity notice ("no models implemented", "untested hypotheses") is kept as the original framing with a 2026-12-04 status note below it.
+
+### Added - Track B ML-05: Detectors, Perturbation Harness and Test-Day Evaluation (2026-11-27 – 2026-12-04, PR #12)
+- **Perturbation harness** (`src/aegismar/anomaly/evaluation.py`): A1/A2/B/C1/C2 perturbations re-derived through the production cleaner, ML-03 v1.1 eligibility rules, v1.2 eligible-context windows, window labels with unknown masking, PR-AUC / F1-at-threshold / event recall / attribution metrics, vessel-cluster bootstrap and incident merging.
+- **Detectors:** R1 rule scorer with primary-factor attribution (`rules.py`); M1 Isolation Forest, M2 LOF and the B0 ST-DBSCAN noise baseline (`models.py`; one cached BallTree graph per radius gives labels identical to direct runs).
+- **Stage 3 validation** (`experiments/anomaly/ml05_validation_run.py`, commit `9ee56b4`): thresholds and the B0 grid point (`eps300m_minpts10`) chosen on DEV-val and frozen; tag `ml05-freeze-v1`.
+- **Stage 4 single final evaluation** (`experiments/anomaly/ml05_test_evaluation.py`, `src/aegismar/anomaly/final_evaluation.py`, run 2026-12-04 at `f614fc3`): SHA-256 guards on the frozen artefacts and code, a reproduction check (identical stage 3 scores), the ML-03 §8 paired vessel bootstrap and Holm–Bonferroni. **H-ML1 supported** (ΔF1 R1 − B0 = 0.415, one-sided 95% lower bound 0.385); **H-ML2 not established** (ΔPR-AUC M1 − R1 = −0.075). Results: `docs/03-research/ml-05-evaluation-results.md`.
+- **Test days re-ingested** from clean `main` (`384a6f8`) into `lalb_20250114_v1_1/` and `lalb_20250122_v1_1/` for full manifest provenance (Parquet bytes identical to the 2026-11-23 files).
+- **Tests:** `tests/unit/test_anomaly.py` (62) and `tests/unit/test_anomaly_final_evaluation.py` (8); suite 369 passed, 97.29% coverage (local).
+
+### Changed - Track B ML-03 Evaluation Protocol v1.1 and v1.2 (2026-11-25 / 2026-11-27, PR #13)
+- **v1.1 (D15–D18), before any test-day inspection:** second development day D0B = 2025-01-08 (`lalb_20250108/`, 124,485 rows, 351 vessels, file SHA-256 `cef1c933…`, fingerprint `ef80646a…`, ingested at `c468fd1`); joint MMSI-grouped split of DEV = D0 ∪ D0B (334 DEV-train / 145 DEV-val vessels, partition SHA-256 `7794e245…`); eligibility relaxed (SOG 1.5 kt, several injections per segment at least 60 min apart, at least 2 reports after a gap); 120-min gap configurations removed. Reason: under v1.0 no configuration reached 20 eligible injections.
+- **v1.2 (D19), before any test-day inspection:** eligible-context windows become the primary evaluation population and the B0 negative control becomes mandatory, after a smoke run showed that on all windows B0 scored far above chance on faults it cannot observe (confounding by moving vs stationary windows).
+- **Eligibility diagnostics** (`experiments/anomaly/ml05_eligibility_diagnostics.py`, DEV-val, seeds 1000–1002): A1/A2 46–48 injections (24 vessels), B 22–24 (15 vessels), C 16–18 (descriptive only on DEV-val).
+
+### Added - Track B ML-04: Trajectory Feature Extractor (2026-11-25, PR #6)
+- `src/aegismar/anomaly/features.py` implements ML-02 v1.0 (pair features F1–F13, window aggregates W1–W13, guards G1–G8, feed-wide outage detection) with 34 tests in `tests/unit/test_anomaly.py`; the test-day firewall (`check_test_day_firewall`) refuses held-out days from Parquet metadata alone.
+- `experiments/anomaly/ml04_extract_features.py`: D0 run `EXP-ML04-D0-FEATURES` (37,932 windows; 251 train / 111 val vessels) and, after ML-03 v1.1, the DEV run `EXP-ML04-DEV-FEATURES` over both development days (479 vessels, 234 on both days).
+
 ### Documentation - Canonical Dataset v1.1 Reconciliation (2026-11-25)
 - **Decision (track leads, 2026-11-25):** the post-W2-01 cleaned dataset v1.1 (`lalb_20250101_v1_1/`, file SHA-256 `bdde2581…`, logical fingerprint `d8a619f7…`) is canonical for Track A (from W3-02) and Track B. The historical v1.0 file (`4a7ca719…`, fingerprint `570b0fb0…`) remains the immutable baseline for the W2-01 and W3-01/W3-01B clustering runs.
 - **Evidence (independently reproduced on a second workstation):** ingestion at `1b573ad` reproduces v1.0 byte-for-byte and current `main` reproduces v1.1 byte-for-byte; the versions differ in exactly 12 rows of derived kinematic columns, and clustering inputs after quality filtering are bit-identical (143,116 rows).

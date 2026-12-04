@@ -41,6 +41,7 @@ Furthermore, existing maritime anomaly detection literature frequently suffers f
 ### Hypothesis 2 (H2: Trajectory Kinematic Explainability — Track B)
 - **Null Hypothesis ($H_{2,0}$)**: A multi-factor kinematic trajectory scoring model yields an $F_1$ score less than or equal to an unsupervised spatial density outlier baseline when evaluated against ground-truth and physically perturbed anomalous maritime trajectories.
 - **Alternative Hypothesis ($H_{2,A}$)**: A multi-factor kinematic trajectory scoring model (evaluating velocity jumps, abnormal drift angles, and transponder coverage gaps) achieves an $F_1$ score at least 15 percentage points higher than density-based outlier detection, while providing an exact physical breakdown for 100% of detected alerts.
+- **Result (2026-12-04, Track B ML-05):** the $F_1$ part is **supported** on synthetic perturbations in held-out vessels and days: R1 − B0 = 0.415 (one-sided 95% lower bound 0.385) under the frozen [ML-03 v1.2](ml-03-evaluation-protocol.md) protocol, where it is tested as H-ML1 ([results](ml-05-evaluation-results.md), `CLM-ANO-01`). The "100% of detected alerts" part is assessed with the pending `vessel_anomaly_v1` export. The companion test H-ML2 (Isolation Forest better than rules) is **not established**.
 
 ---
 

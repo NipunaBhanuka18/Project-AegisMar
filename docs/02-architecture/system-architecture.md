@@ -118,7 +118,7 @@ flowchart TD
   - Calculate unique vessel dwell metrics ($\text{count}(\text{distinct } MMSI)$, median waiting hours) to avoid sampling-frequency skew.
 
 ### 3.7 Kinematic Trajectory Anomaly Analysis (`aegismar.anomaly`)
-- **Status:** Active ML Track (Track Lead: Kishakya). Feature specification (ML-02) and evaluation protocol (ML-03) accepted; `aegismar.anomaly` not yet implemented (ML-04 next).
+- **Status:** Active ML Track (Track Lead: Kishakya). Feature specification (ML-02) and evaluation protocol (ML-03 v1.2) accepted; `aegismar.anomaly` implements the feature extractor (ML-04) and the R1 / Isolation Forest / LOF detectors with their evaluation (ML-05, [results](../03-research/ml-05-evaluation-results.md)). The `vessel_anomaly_v1` incident export is not yet implemented.
 - **Responsibilities:**
   - Trajectory windowing and kinematic feature extraction (`aegismar.anomaly.features`):
     - Instantaneous acceleration and speed deltas ($\Delta \text{SOG} / \Delta t$).
