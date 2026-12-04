@@ -4,7 +4,7 @@
 > **Collaborative AI Research & Software Engineering Knowledge Base**  
 > **Repository:** [https://github.com/NipunaBhanuka18/Project-AegisMar](https://github.com/NipunaBhanuka18/Project-AegisMar)  
 > **Primary Researchers:** NipunaBhanuka18 (Project Lead & Author) & Kishakya (ML Research Collaborator & Track B Lead)  
-> **Date:** 2026-11-22 (status updated 2026-11-28: Week 3 complete)  
+> **Date:** 2026-11-22 (status updated 2026-11-28: Week 3 complete; Track B ML-05 evaluation added 2026-12-04)  
 
 ---
 
@@ -114,12 +114,12 @@ The repository has completed foundational data engineering and reference cluster
 - **Milestone W3-01A / W3-01B**: H3 Option B correctness contract (calibrated resolutions 7–9, fail-closed BallTree fallback) and the `aegismar verify-parity` command.
 - **Milestone W3-02A**: Dataset provenance in `manifest.json` and the versioned logical content fingerprint (`aegismar-logical-v1`, `aegismar fingerprint`) ([ADR-011](02-architecture/decisions/ADR-011-dataset-provenance-and-content-fingerprinting.md)). The canonical v1.1 dataset lives in `data/processed/lalb_20250101_v1_1/`.
 - **Milestone W3-02**: Locked comparative benchmark of BallTree vs. H3 at resolutions 7, 8 and 9 across 10k / 50k / 100k / full ([protocol](03-research/w3-02-benchmark-protocol.md), [results](03-research/w3-02-benchmark-results.md)).
-- **Track B ML-01 (in progress) / ML-02 / ML-03 / ML-04 (completed)**:
+- **Track B ML-01 (in progress) / ML-02 / ML-03 / ML-04 (completed) / ML-05 (evaluation completed)**:
   - Reproducible dataset profiling (`experiments/anomaly/ml01_profile_dataset.py`) and drift breakdown (`experiments/anomaly/ml02_drift_breakdown.py`).
   - Accepted feature specification ([ML-02](03-research/ml-02-feature-spec.md)) and frozen evaluation protocol ([ML-03](03-research/ml-03-evaluation-protocol.md)).
   - ML-04 trajectory feature extractor (`src/aegismar/anomaly/`, PR #6).
   - NOAA bounding-box slicer (`scripts/slice_noaa_bbox.py`), which reproduces the documented 2025-01-01 sample exactly.
-  - No anomaly models are merged yet.
+  - ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline), perturbation harness and the single final test-day evaluation (PR #12; [results](03-research/ml-05-evaluation-results.md)). The `vessel_anomaly_v1` incident export is still pending.
 - **Test suite (2026-11-28)**: 183 tests with 96% coverage, enforced by GitHub Actions CI (coverage ≥ 85%).
 
 ---
@@ -239,7 +239,8 @@ uv run python experiments/clustering/w3_02_benchmark.py `
   - `w3-02-benchmark-protocol.md` / `w3-02-benchmark-results.md`: Locked W3-02 protocol and executed results.
   - `vessel-behavior-ml.md`: The ML anomaly detection research proposal.
   - `ml-02-feature-spec.md`: Accepted Track B feature specification (v1.0).
-  - `ml-03-evaluation-protocol.md`: Frozen Track B evaluation protocol (v1.0).
+  - `ml-03-evaluation-protocol.md`: Frozen Track B evaluation protocol (v1.2).
+  - `ml-05-evaluation-results.md`: Executed ML-05 test-day evaluation results (H-ML1, H-ML2).
 - **Track B Experiment Scripts**: [`experiments/anomaly/`](../experiments/anomaly/) (profiling and analysis scripts; outputs are written to the gitignored `experiments/outputs/anomaly/`).
 - **Data Tooling**: [`scripts/slice_noaa_bbox.py`](../scripts/slice_noaa_bbox.py) (stream-decompresses a NOAA `.csv.zst` daily extract and slices the study bounding box).
 
@@ -309,6 +310,6 @@ First-time contributors, academic evaluators, and research collaborators can fol
 - **Track B (Vessel Behavior ML & Anomaly Detection — Lead: Kishakya)**:
   - **Milestone ML-01**: *(In progress — data profiling completed; literature review pending)* Review domain literature, AIS telemetry fields, and evaluation constraints.
   - **Milestone ML-02**: *(Completed — [v1.0](03-research/ml-02-feature-spec.md))* Mathematical specifications for trajectory windowing and kinematic features.
-  - **Milestone ML-03**: *(Completed — [v1.0](03-research/ml-03-evaluation-protocol.md), frozen)* Baseline models and synthetic perturbation evaluation protocol.
+  - **Milestone ML-03**: *(Completed — [v1.2](03-research/ml-03-evaluation-protocol.md), frozen)* Baseline models and synthetic perturbation evaluation protocol.
   - **Milestone ML-04**: *(Completed — PR #6)* Implement `features.py` per ML-02 and the first reproducible feature engineering experiment on the development day.
-  - **Milestone ML-05**: Anomaly model evaluation and `vessel_anomaly_v1` GeoJSON contract export.
+  - **Milestone ML-05**: *(In progress — evaluation completed, [results](03-research/ml-05-evaluation-results.md); export pending)* Anomaly model evaluation and `vessel_anomaly_v1` GeoJSON contract export.

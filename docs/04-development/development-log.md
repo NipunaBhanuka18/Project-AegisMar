@@ -713,3 +713,50 @@ This log documents chronological engineering actions, commands executed, test re
   - Clustering-input comparison via `load_clustering_dataset_from_parquet` (default `QualityFilterPolicy`): 143,116 rows each, 8 conflict rows excluded each; source rows, MMSIs, timestamps, latitudes and longitudes bit-identical.
   - Documentation reconciled (see CHANGELOG 2026-11-25). Historical records (W2-01/W3-01B log entries, CHANGELOG W3-01B, milestones W3-01B) intentionally keep the v1.0 hash.
 - **Data safety:** no existing dataset was modified; `lalb_20250101/` on this workstation already held v1.1 bytes (regenerated 2026-11-23) and was left untouched.
+
+---
+
+## Log Entry: 2026-11-25 — Track B: ML-04 Merged, Second Development Day and ML-03 v1.1
+
+- **Date:** 2026-11-25
+- **Track:** Track B (Vessel Behavior ML) — Kishakya (D0B and the v1.1 amendment agreed with NipunaBhanuka18)
+- **Branches / PRs:** `feat/ml-04-trajectory-features` (PR #6, merged as `95b7e50`); `docs/ml-03-v1.1` (PR #13); `feat/ml-05-perturbation-harness` (PR #12)
+- **Summary of Work:**
+  - **ML-04:** `src/aegismar/anomaly/features.py` per ML-02 v1.0 with 34 tests; D0 run `EXP-ML04-D0-FEATURES` (commit `bf2707b`, clean) on canonical v1.1: 37,932 windows, 251 train / 111 val vessels.
+  - **Eligibility problem found:** applying the ML-03 v1.0 eligibility rules to the D0 validation vessels, no perturbation configuration reached the 20 eligible injections needed for a formal result (ML-03 §0.1).
+  - **Second development day D0B = 2025-01-08** (not a test day, not a holiday): sliced with `scripts/slice_noaa_bbox.py` (sample SHA-256 `7a9c4fbaed72cda5c5308e93d0688848990b539e79865367d6a0d70063406163`, 124,510 rows) and ingested from clean `main` (`c468fd1`, `git_dirty=false`) into its own folder `data/processed/lalb_20250108/`: 124,485 rows, 351 vessels, file SHA-256 `cef1c933b0ba46bc45635be7da9e955bc0dcbc0f44ab60723769982afad40d6b`, fingerprint `ef80646a00abb168feede1de19a5d3f20e1e341a7aaaf74438040394a7ca9d48`.
+  - **ML-03 v1.1 (D15–D18)**, frozen before any test-day inspection: DEV = D0 ∪ D0B with a joint MMSI-grouped split, relaxed eligibility, G = 120 min removed.
+  - **DEV run** `EXP-ML04-DEV-FEATURES` (commit `afe9e79`, clean): 479 vessels (234 on both days), 334 DEV-train / 145 DEV-val, partition SHA-256 `7794e245eabc94d7b788e82bfce4fa12b650da57bf05b1c26df95e32d9f4e15a`; 52,671 DEV-train windows (1,930 moving).
+  - **Eligibility diagnostics** (`experiments/anomaly/ml05_eligibility_diagnostics.py`, DEV-val, seeds 1000–1002): A1/A2 46–48 injections (24 vessels), B 22–24 (15 vessels), C 16–18 (below 20, so C is descriptive only on DEV-val).
+- **Test-day firewall:** no test-day feature, distribution or score was computed.
+
+---
+
+## Log Entry: 2026-11-27 — Track B: ML-05 Detectors, ML-03 v1.2 and Stage 3 Validation
+
+- **Date:** 2026-11-27
+- **Track:** Track B — Kishakya
+- **Branches / PRs:** `feat/ml-05-perturbation-harness` (PR #12); `docs/ml-03-v1.1` (PR #13, merged as `379ec16`)
+- **Summary of Work:**
+  - **Detectors:** R1 rule scorer (`rules.py`), M1 Isolation Forest and M2 LOF on moving windows, and the B0 ST-DBSCAN noise baseline (`models.py`). One BallTree graph per radius serves all MinPts values of the B0 grid; labels verified identical to direct runs on 2025-01-01.
+  - **Confounding found by a negative control:** in a smoke run, B0 (which cannot observe a reported-speed spike) scored PR-AUC 0.371 on A1 against a prevalence of 0.005 over all windows, because every injection sits in a moving window while most windows are stationary.
+  - **ML-03 v1.2 (D19)**, frozen before any test-day inspection: eligible-context windows become the primary evaluation population; the B0 negative control is mandatory; clean false alarms stay on all windows.
+  - **Stage 3 validation** `EXP-ML05-DEV-VALIDATION` (commit `9ee56b4`, clean; 178 copies, 2,876 s): thresholds R1 0.9745, R1_lin 0.3758, M1 0.7363, M2 0.7637, B0 0.95; B0 grid point `eps300m_minpts10`. DEV-val PR-AUC R1 / M1 / M2 / B0: A1 0.915 / 0.845 / 0.609 / 0.448; A2 0.870 / 0.749 / 0.639 / 0.447; B 0.618 / 0.436 / 0.180 / 0.358; C2 0.731 / 0.526 / 0.692 / 0.153. Negative control A1 1.20 [1.06, 1.45], B 1.42 [1.19, 1.82] (small residual confounding, reported rather than amended again).
+- **Test-day firewall:** still closed; the test days had only integrity checks.
+
+---
+
+## Log Entry: 2026-12-04 — Track B: ML-05 Single Final Test-Day Evaluation
+
+- **Date:** 2026-12-04
+- **Track:** Track B — Kishakya
+- **Branches / PRs:** `feat/ml-05-perturbation-harness` (PR #12, ready for review); `docs/ml-05-evaluation-results`
+- **Summary of Work:**
+  - **Freeze:** tag `ml05-freeze-v1` on `9ee56b4` (ML-03 §10 step 5); SHA-256 of `thresholds.json` and the three model files recorded in the stage 4 runner.
+  - **Test days re-ingested** for provenance from clean `main` (`384a6f8`) into `data/processed/lalb_20250114_v1_1/` (121,742 rows, file SHA-256 `5b13767f…`, fingerprint `a676967f…`) and `data/processed/lalb_20250122_v1_1/` (119,750 rows, `44d5eda1…`, `0ac51047…`). The Parquet bytes are identical to the 2026-11-23 files; the old folders were left untouched. Integrity checks only.
+  - **Stage 4 runner** (`experiments/anomaly/ml05_test_evaluation.py`, `src/aegismar/anomaly/final_evaluation.py`): rehearsal mode on D0B (firewall closed) and a final mode that refuses to run without the confirmation flag, a clean tree, the freeze tag, unchanged frozen files and code, an empty output folder and the integrity-checked test-day hashes. Guards verified to refuse; full rehearsal on D0B passed.
+  - **Single final evaluation** `EXP-ML05-TEST-FINAL` (commit `f614fc3`, clean; 178 copies, 861 s), run once with the Track B lead's explicit go-ahead. Reproduction check: rescoring the 22,758 stage 3 clean DEV-val windows gave identical scores. Primary population (vessels not in DEV-train, both days, eligible-context): 23,142 windows, 7,443 positives, 70 vessels.
+  - **Results:** H-ML1 **supported** (ΔF1 R1 − B0 = 0.415, one-sided 95% lower bound 0.385, Holm rejection, 15 pp margin met); H-ML2 **not established** (ΔPR-AUC M1 − R1 = −0.075, lower bound −0.105; M1 attribution 0.977 meets its condition). Negative control A1 1.13 [1.06, 1.23], B 1.27 [1.17, 1.44]. All eligible-context windows are Class A. Details: `docs/03-research/ml-05-evaluation-results.md`.
+  - **Quality gates** (local, `f614fc3`): ruff and ruff format clean, mypy clean (46 files), 369 tests passed, 97.29% coverage. CI passed on PR #12.
+- **Open:** the `vessel_anomaly_v1` incident export (remaining ML-05 work; contract fields to be agreed with the Track A lead first, ADR-010) and the ML-01 literature review notes.
+- **Firewall:** the test days are now used. Any later change to features, thresholds or models invalidates these numbers as test results (ML-03 §3.4).

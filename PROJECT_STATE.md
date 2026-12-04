@@ -12,7 +12,8 @@
 - W4 stay-point & reference geometry: `docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md` (Accepted 2026-12-02; implementation pending W4-01)
 - Research & evidence: `docs/03-research/evaluation-protocol.md`, `docs/03-research/evidence-register.md`, `docs/03-research/datasets.md`
 - W3-02 benchmark: `docs/03-research/w3-02-benchmark-protocol.md` (locked protocol), `docs/03-research/w3-02-benchmark-results.md` (executed results)
-- Track B specs: `docs/03-research/vessel-behavior-ml.md`, `docs/03-research/ml-02-feature-spec.md`, `docs/03-research/ml-03-evaluation-protocol.md`
+- Track B specs: `docs/03-research/vessel-behavior-ml.md`, `docs/03-research/ml-02-feature-spec.md`, `docs/03-research/ml-03-evaluation-protocol.md` (frozen v1.2)
+- Track B results: `docs/03-research/ml-05-evaluation-results.md` (ML-05 single final test-day evaluation, 2026-12-04)
 - Quality gates: `docs/04-development/testing-strategy.md`
 
 ## Current Baseline
@@ -27,7 +28,7 @@
 - **Merged Track B:** `ML-01` profiling (PR #2 `87b9845`), `ML-02` feature spec (PR #3 `c4b9344`), `ML-03` evaluation protocol (PR #4 `b26b319`; amended to v1.2 in PR #13 `379ec16`), Track B doc sync (PR #5 `c088ee4`), `ML-04` trajectory features (PR #6 `95b7e50`).
 - **Merged shared/docs:** agent continuity (PR #7 `dea008a`), canonical dataset v1.1 reconciliation and safe ingest commands (PR #11 `f7c475b`).
 - **Merged PRs:** #1–#11 and #13–#15.
-- **Open PRs:** Check GitHub live. As of `2026-12-02`: PR #12 `feat/ml-05-perturbation-harness` (Track B ML-05), **draft**, not merged.
+- **Open PRs:** Check GitHub live. As of `2026-12-04`: PR #12 `feat/ml-05-perturbation-harness` (Track B ML-05 detectors, perturbation harness and evaluation runners), **ready for review**; the Track B docs branch `docs/ml-05-evaluation-results` must merge **after** PR #12 (it links to PR #12 files). Merge PR #12 with a merge commit or squash, not a rebase, so the freeze commit `9ee56b4` (tag `ml05-freeze-v1`) stays in history.
 - **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 46147437522, `bcfb0a4`): **success**. Local check at `379ec16`: 183 tests, 96% coverage.
 
 ## Dataset Provenance (LA/LB San Pedro Bay, NOAA 2025-01-01)
@@ -54,4 +55,4 @@
 
 ## Active Next Gate
 1. **Track A — Week 4:** `W4-01` stay-point extraction ($\Delta D_{\max}$, $\Delta T_{\min}$) and berth exclusion, implemented per **ADR-012**: pinned 2025-01-01 MarineCadastre anchorages, POLA Berth Lines + NOAA ENC berth infrastructure, the allowlisted `data/reference/` GeoJSONs with their size/provenance test, and no AIS-derived geometry. Then `W4-02` anchorage dwell and utilization analytics (anchorage intelligence by unique `MMSI`). Use canonical v1.1 as input.
-2. **Track B:** `ML-05` in progress on draft PR #12. Merge requires Track B lead sign-off plus normal review.
+2. **Track B:** `ML-05` evaluation completed (single final test-day evaluation run 2026-12-04 at `f614fc3`: H-ML1 supported, H-ML2 not established; never re-run, ML-03 §3.4). Remaining ML-05 work: the `vessel_anomaly_v1` incident export, with contract fields to be agreed between the track leads first (ADR-010; Track A W5-01 consumes it). Track B evaluation datasets and hashes: `evidence-register.md` §2.2.

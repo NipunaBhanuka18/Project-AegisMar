@@ -27,23 +27,28 @@ The platform operates as a collaborative, multi-engine modular monolith structur
 
 - **Phase**: **Week 4 in progress (2026-12-03) — Track A `W4-01` completed.**
   - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)).
-  - Track B: **ML-01 to ML-04 merged** (ML-01 literature review pending).
-  - Next: W4-02 anchorage dwell analytics and informal waiting-zone clustering (Track A); ML-05 (Track B).
+  - Track B: **ML-01 to ML-04 merged** (ML-01 literature review pending). **ML-05 evaluation completed** on the held-out test days (PR #12): H-ML1 supported (R1 beats the density-noise baseline B0 by 0.415 F1), H-ML2 not established (Isolation Forest does not beat R1). See [ML-05 results](docs/03-research/ml-05-evaluation-results.md).
+  - Next: W4-02 anchorage dwell analytics and informal waiting-zone clustering (Track A); ML-05 `vessel_anomaly_v1` incident export (Track B).
 - **State**:
   - Validated AIS ingestion pipeline (`zstd` Parquet + manifest, logical content fingerprints).
   - Reference Haversine `BallTree` ST-DBSCAN (`stdbscan-core-first-v1.0`) and an independent $O(N^2)$ brute-force oracle.
   - Uber H3 candidate neighborhood provider (Option B correctness contract).
   - Stay-point extraction with berth exclusion and layered anchorage classification (W4-01).
-  - Track B trajectory feature extractor (ML-04).
-  - **333 automated tests, 96.89% coverage**, enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
+  - Track B trajectory feature extractor (ML-04), and the ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline) with the perturbation harness and evaluation runners (PR #12).
+  - **369 automated tests, 97.29% coverage** (local run including ML-05, 2026-12-04), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
 - **W3-02 result (single host, descriptive)**:
   - H3 matches BallTree exactly at every scale.
   - H3 r8 is slower below 100k, at parity at 100k, and **1.15× faster at full scale** (143,116 rows).
   - See [W3-02 Benchmark Results](docs/03-research/w3-02-benchmark-results.md).
+- **ML-05 result (single final test-day evaluation, synthetic perturbations)**:
+  - On vessels never used for training, on two held-out days, the kinematic rule scorer **R1 beats the ST-DBSCAN density-noise baseline B0 by 0.415 F1** (one-sided 95% lower bound 0.385): **H-ML1 supported**, including the pre-registered 15-point margin.
+  - **Isolation Forest does not beat R1** (PR-AUC 0.075 lower): **H-ML2 not established**.
+  - R1 ranks first on all four headline faults, but on clean data it raises more false alarms than Isolation Forest, LOF and B0 (148 per 1,000 vessel-hours, 92% of flagged windows on stationary vessels).
+  - See [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) (§9 below for the summary table).
 - **Codebase Implementation**: Pre-alpha (`0.1.0.dev1`).
 - **Research Tracks**:
   - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: Anchorage dwell and utilization analytics (W4-02), building on W4-01 stay-points.
-  - **Track B (ML Anomaly Detection Lead: Kishakya)**: Trajectory feature engineering and ML behavior anomaly detection (independent track; see [ML Research Proposal](docs/03-research/vessel-behavior-ml.md), [ML-02 Feature Specification](docs/03-research/ml-02-feature-spec.md), [ML-03 Evaluation Protocol](docs/03-research/ml-03-evaluation-protocol.md) and [Collaborator Onboarding Guide](docs/05-guides/ml-research-onboarding.md)).
+  - **Track B (ML Anomaly Detection Lead: Kishakya)**: ML-01 to ML-04 done (ML-01 literature review pending) and the ML-05 evaluation done; next is the explainable incident export in the `vessel_anomaly_v1` GeoJSON contract, with fields to be agreed with Track A first (consumed by W5-01). Independent track; see [ML Research Proposal](docs/03-research/vessel-behavior-ml.md), [ML-02 Feature Specification](docs/03-research/ml-02-feature-spec.md), [ML-03 Evaluation Protocol](docs/03-research/ml-03-evaluation-protocol.md), [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) and [Collaborator Onboarding Guide](docs/05-guides/ml-research-onboarding.md).
   - Shared analytical storage (DuckDB), read-only FastAPI service, and geospatial map dashboard planned for Weeks 6–7.
 
 ---
@@ -68,6 +73,8 @@ The W3-02 benchmark found exact parity at all tested scales. On a single host an
 ### Secondary Research Objective (RQ2)
 Evaluate whether a **lightweight, trajectory-aware rule-based scoring engine** (augmented conditionally with Isolation Forest) can reliably surface kinematic anomalies (drift, loitering, speed discontinuities) with significantly lower false-positive rates than point-density outlier baselines.
 
+The ML-05 evaluation tested this under the frozen ML-03 v1.2 protocol on synthetic perturbations (speed spikes, position jumps, heading drift, reporting gaps) injected into real AIS tracks of held-out vessels and days. The rule scorer beat the density-noise baseline by 0.415 F1 (H-ML1 supported), and Isolation Forest did not beat the rule scorer (H-ML2 not established). On clean data, the rule scorer raised more false alarms than Isolation Forest, mostly on stationary vessels. These are detection results for injected faults; detection of real maritime incidents remains untested.
+
 ---
 
 ## 5. Planned MVP Features
@@ -77,7 +84,7 @@ Evaluate whether a **lightweight, trajectory-aware rule-based scoring engine** (
   - *Baseline*: `scikit-learn` BallTree utilizing exact haversine metric.
   - *Candidate-Accelerated*: Uber H3 discrete global grid index with correctness-preserving neighbor expansion.
 - **Vessel-Aware Anchorage Analytics**: Stay-point extraction, port berth exclusion, and true unique-vessel dwell tracking (distinguishing vessel count from raw ping density).
-- **Explainable Anomaly Scoring**: Multi-factor kinematic scoring (speed jump, turn-rate anomalies, dark transponder gaps, anchorage boundary violations).
+- **Explainable Anomaly Scoring**: Multi-factor kinematic scoring (speed jump, turn-rate anomalies, dark transponder gaps, anchorage boundary violations). *Status:* the window-level rule scorer with a named primary factor per alert, Isolation Forest / LOF baselines and their held-out evaluation are implemented (ML-04, ML-05); the incident export (`vessel_anomaly_v1`) is next.
 - **Read-Only API & Map Inspector**: Lightweight FastAPI service delivering precomputed GeoJSON layers to an interactive Leaflet/MapLibre browser dashboard.
 
 ---
@@ -100,12 +107,15 @@ flowchart TD
     end
 
     subgraph TrackB ["Track B: Vessel Behavior ML (Lead: Kishakya)"]
-        CleanParquet --> TrajFeat["Kinematic Feature Extractor"]
-        TrajFeat --> RuleEngine["Rule-Based Kinematic Scorer"]
-        TrajFeat --> IsoForest["Isolation Forest & LOF Baselines"]
-        RuleEngine --> AnomalyContract["vessel_anomaly_v1 GeoJSON Contract"]
+        CleanParquet --> TrajFeat["Kinematic Feature Extractor (ML-04)"]
+        TrajFeat --> RuleEngine["Rule-Based Kinematic Scorer R1 (ML-05)"]
+        TrajFeat --> IsoForest["Isolation Forest & LOF Baselines (ML-05)"]
+        RuleEngine --> Eval["Perturbation Harness & Frozen Held-Out Evaluation (ML-03 / ML-05)"]
+        IsoForest --> Eval
+        RuleEngine --> AnomalyContract["vessel_anomaly_v1 GeoJSON Contract (next)"]
         IsoForest --> AnomalyContract
     end
+    BallTree -.->|"ST-DBSCAN noise baseline B0"| Eval
 
     subgraph Serving ["Serving & Presentation Layer"]
         StayPoint --> DuckDBStore[("DuckDB Analytical Query Layer")]
@@ -126,6 +136,7 @@ flowchart TD
 | **Build Backend** | `hatchling` | `hatchling` | Standard, modern PEP 517 build backend. |
 | **Quality Gates** | `ruff`, `mypy`, `pytest` | `ruff`, `mypy`, `pytest` | Sub-second linting/formatting, strict static typing, rigorous unit testing. |
 | **Data Engine** | Implemented (`pyarrow`); `duckdb` planned (W6) | `duckdb`, `pyarrow` | Columnar Parquet I/O (`zstd`) implemented via PyArrow; in-process DuckDB planned for W6. |
+| **Anomaly Detection** | Implemented: features (ML-04), R1 / Isolation Forest / LOF / B0 and evaluation (ML-05) | `numpy`, `pyarrow`, `scikit-learn` (`IsolationForest`, `LocalOutlierFactor`) | ECDF-calibrated rule scoring with a named primary factor per window; scikit-learn unsupervised baselines; no new dependency added. |
 | **Spatial Indexing**| Implemented: BallTree (W2-01) & H3 (W3-01B) | `numpy`, `scikit-learn`, `h3` (4.x) | Haversine `BallTree` reference engine and empirical H3 hexagonal candidate provider (calibrated Res 7–9) with fail-closed fallback; bit-for-bit graph parity verified on authentic NOAA AIS. |
 | **Web Service** | *Planned (W6)* | `fastapi`, `uvicorn` | Lightweight, asynchronous, typed, read-only HTTP endpoints serving GeoJSON. |
 | **Geospatial UI** | *Planned (W7)* | Vanilla JS + Leaflet / MapLibre | Zero-build-step interactive geospatial visualization. |
@@ -150,6 +161,18 @@ Estimated 200 hours (25 h/week) across an 8-week engineering baseline:
 ### Track B: Vessel Behavior ML & Anomaly Detection (Lead: Kishakya)
 Independent parallel research track with its own flexible milestone backlog (`ML-01` to `ML-05`):
 - Trajectory kinematic feature engineering, rule-based explainability scoring, unsupervised Isolation Forest/LOF baselines, and `vessel_anomaly_v1` GeoJSON contract export. Operates on an independent schedule decoupled from Track A's critical path.
+- **Done so far:**
+  - **ML-01:** dataset profiling. Reporting cadence is about 70 s for moving vessels and 180 s for stationary ones; there are feed-wide reception silences; heading is missing for most Class B rows.
+  - **ML-02:** feature specification (13 pair features, 13 window features, guards G1–G8).
+  - **ML-03:** evaluation protocol, frozen before any test-day inspection:
+    - two development days (2025-01-01, 2025-01-08) with a joint vessel-disjoint 70/30 split;
+    - two held-out test days (2025-01-14, 2025-01-22) behind a test-day firewall;
+    - five perturbation types with severity sweeps;
+    - vessel-bootstrap decision rules.
+    - It was amended twice (v1.1, v1.2) before any test-day inspection.
+  - **ML-04:** feature extractor.
+  - **ML-05:** detectors, validation, freeze (tag `ml05-freeze-v1`) and the single final test-day evaluation.
+- **Remaining:** the `vessel_anomaly_v1` incident export (ML-05) and the ML-01 literature review notes.
 
 ---
 
@@ -183,9 +206,39 @@ Independent parallel research track with its own flexible milestone backlog (`ML
 |---|---|---|---|
 | **ML-01** | Domain Literature, AIS Schema & Telemetry Review | Phase 1 | **In Progress** (data profiling completed; literature review pending) |
 | **ML-02** | Vessel Trajectory Kinematic Feature Specification | Phase 2 | **Completed** ([v1.0](docs/03-research/ml-02-feature-spec.md)) |
-| **ML-03** | Baseline Models & Evaluation Protocol Freezing | Phase 3 | **Completed** ([v1.0](docs/03-research/ml-03-evaluation-protocol.md)) |
+| **ML-03** | Baseline Models & Evaluation Protocol Freezing | Phase 3 | **Completed** ([v1.2](docs/03-research/ml-03-evaluation-protocol.md), frozen) |
 | **ML-04** | Feature Engineering Module & Baseline Experiments | Phase 4 | **Completed** (PR #6) |
-| **ML-05** | Anomaly Model Evaluation & `vessel_anomaly_v1` Export | Phase 5 | Planned |
+| **ML-05** | Anomaly Model Evaluation & `vessel_anomaly_v1` Export | Phase 5 | **In Progress** (evaluation completed, PR #12 — [results](docs/03-research/ml-05-evaluation-results.md); export pending) |
+
+### Track B ML-05 Test-Day Evaluation (Single Final Run, 2026-12-04)
+
+Models, thresholds and the B0 grid point were fitted and tuned on the development days only, frozen at commit `9ee56b4` (tag `ml05-freeze-v1`), and then run **once** on the held-out test days 2025-01-14 and 2025-01-22 (commit `f614fc3`). Before reading any test data, the runner reproduced the stage 3 validation scores exactly.
+
+**Primary population:** vessels **not** in the training split; both days pooled; windows where a fault could have been injected (eligible-context windows). That is 23,142 windows, 7,443 positive, from 70 vessels.
+
+| Fault (synthetic, injected) | R1 rules | M1 Isolation Forest | M2 LOF | B0 density noise | Chance (prevalence) |
+|---|---|---|---|---|---|
+| A1 — reported-speed spike (+20 kt) | **0.920** | 0.894 | 0.694 | 0.444 | 0.392 |
+| A2 — position jump (+20 kt implied) | **0.937** | 0.860 | 0.699 | 0.445 | 0.392 |
+| B — heading drift (85°) | **0.822** | 0.621 | 0.219 | 0.420 | 0.330 |
+| C2 — 60 min gap + 1 NM displacement | **0.763** | 0.558 | 0.722 | 0.150 | 0.087 |
+
+*PR-AUC, mean of 10 seeds; a random scorer gets the prevalence.*
+
+| Hypothesis (ML-03 §8, vessel bootstrap B = 2000, Holm at α = 0.05) | Measured | One-sided 95% lower bound | Verdict |
+|---|---|---|---|
+| **H-ML1:** F1(R1) − F1(B0) | +0.415 | 0.385 (margin needed: 0.15) | **Supported**, margin met |
+| **H-ML2:** PR-AUC(M1) − PR-AUC(R1) | −0.075 | −0.105 | **Not established** (M1 attribution 0.977 meets its own condition) |
+
+**Caveats reported with the result:**
+- All faults are synthetic.
+- Only two test days from one port.
+- Every eligible window came from a Class A transceiver.
+- The mandatory negative control still shows a small residual confounding: B0 PR-AUC ÷ prevalence is A1 1.13 [1.06, 1.23] and B 1.27 [1.17, 1.44]. It favours B0, not R1.
+- On clean data R1 raises 148 false-alarm incidents per 1,000 vessel-hours (M1: 29), mostly on stationary vessels.
+- At the frozen threshold R1 misses most faults smaller than the headline size.
+
+Full tables, sweeps, diagnostics and reproduction steps: [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md).
 
 ### Week 2 Reference Clustering Baseline & Exploratory Visualization
 
@@ -255,6 +308,33 @@ uv run python experiments/clustering/w3_02_benchmark.py -i data/processed/lalb_2
 uv run python experiments/staypoint/w4_01_geometry_clearance.py
 ```
 
+### Track B (Anomaly Detection) Experiments
+Track B uses two development days, 2025-01-01 (`lalb_20250101_v1_1/`) and 2025-01-08 (`lalb_20250108/`). It also uses two held-out test days, `lalb_20250114_v1_1/` and `lalb_20250122_v1_1/`. Each day is sliced from its NOAA daily extract with `scripts/slice_noaa_bbox.py` and ingested into its own folder; the hashes are in [evidence register §2.2](docs/03-research/evidence-register.md). Every script checks the **test-day firewall** first and refuses the test days.
+
+```powershell
+# ML-01 / ML-02: dataset profile and COG-heading drift breakdown (development day)
+uv run python experiments/anomaly/ml01_profile_dataset.py --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --output experiments/outputs/anomaly/ml01_profile
+uv run python experiments/anomaly/ml02_drift_breakdown.py --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --output experiments/outputs/anomaly/ml02_drift_breakdown
+
+# ML-04: features and the joint vessel split for both development days (partition SHA-256 7794e245...)
+uv run python experiments/anomaly/ml04_extract_features.py --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet data/processed/lalb_20250108/cleaned_ais.parquet --output experiments/outputs/anomaly/ml04_dev_features
+
+# ML-05: injection eligibility, then stage 3 validation (about 48 min).
+# Write stage 3 to a NEW folder: experiments/outputs/anomaly/ml05_validation/ holds the frozen thresholds and models.
+uv run python experiments/anomaly/ml05_eligibility_diagnostics.py --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet data/processed/lalb_20250108/cleaned_ais.parquet --partition experiments/outputs/anomaly/ml04_dev_features/partition.json --output experiments/outputs/anomaly/ml05_eligibility
+uv run python -W ignore experiments/anomaly/ml05_validation_run.py --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet data/processed/lalb_20250108/cleaned_ais.parquet --expected-partition-sha256 7794e245eabc94d7b788e82bfce4fa12b650da57bf05b1c26df95e32d9f4e15a --output experiments/outputs/anomaly/ml05_validation_repro --workers 3
+
+# ML-05 stage 4 rehearsal on a development day (firewall stays closed; uses the frozen artefacts)
+uv run python experiments/anomaly/ml05_test_evaluation.py --mode rehearsal --dev-input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet data/processed/lalb_20250108/cleaned_ais.parquet --test-input data/processed/lalb_20250108/cleaned_ais.parquet --output experiments/outputs/anomaly/ml05_rehearsal --smoke
+```
+
+> [!WARNING]
+> The single final test-day evaluation (`ml05_test_evaluation.py --mode final --confirm-final-evaluation`) was run once, on 2026-12-04. It must **not** be re-run to produce new results (ML-03 §3.4). The runner refuses to start if any of these hold:
+> - the output folder is not empty;
+> - the git tree is dirty;
+> - frozen files or code have changed;
+> - a test-day file differs from its integrity-checked hash.
+
 ---
 
 ## 11. Research Methodology Overview
@@ -262,7 +342,13 @@ uv run python experiments/staypoint/w4_01_geometry_clearance.py
 1. **Independent Verification Oracle**: A brute-force $O(N^2)$ geodesic distance comparator serves as the ground-truth test oracle in automated unit testing.
 2. **Correctness Contract (Option B)**: H3 candidate neighbor sets operate under an empirical correctness contract backed by conservative clearance tables on calibrated resolutions (7, 8, 9) and fail-closed BallTree fallback, verified bit-for-bit against the BallTree reference on the San Pedro Bay research sector ($\text{Recall} = 1.0$). Uncalibrated resolutions require explicit experimental opt-in.
 3. **Vessel-Aware Metrics**: Anchorage utilization and dwell times are computed per unique vessel (`MMSI`), avoiding raw ping density bias.
-4. **Leakage-Free Anomaly Evaluation**: Trajectory anomaly detectors are fitted and tuned on a vessel-disjoint split of a development day (2025-01-01) and evaluated once on two separate held-out days (2025-01-14, 2025-01-22) with documented synthetic perturbations, per the frozen [ML-03 protocol](docs/03-research/ml-03-evaluation-protocol.md).
+4. **Leakage-Free Anomaly Evaluation**: Trajectory anomaly detectors are fitted and tuned on a vessel-disjoint split of two development days (2025-01-01, 2025-01-08) and evaluated once on two separate held-out days (2025-01-14, 2025-01-22) with documented synthetic perturbations, per the frozen [ML-03 protocol](docs/03-research/ml-03-evaluation-protocol.md).
+5. **Freeze Before Testing**:
+   - Thresholds and models were chosen on development data only and frozen in a tagged commit (`ml05-freeze-v1`).
+   - The test-day runner checks those artefacts and the scoring code by SHA-256, and runs only once.
+   - Every result is reported with its chance level (prevalence) and a vessel-level bootstrap interval.
+   - A mandatory negative control checks for confounding.
+   - Negative results (H-ML2) are reported with the same prominence as positive ones.
 
 ---
 
@@ -291,7 +377,7 @@ The repository maintains comprehensive, verified technical documentation:
   - [Research Plan & Hypotheses](docs/03-research/research-plan.md)
   - [ML Research Proposal: Vessel Behavior Anomaly Detection](docs/03-research/vessel-behavior-ml.md)
   - [ML-02 Vessel Trajectory Feature Specification (v1.0)](docs/03-research/ml-02-feature-spec.md)
-  - [ML-03 Track B Evaluation Protocol (v1.0)](docs/03-research/ml-03-evaluation-protocol.md)
+  - [ML-03 Track B Evaluation Protocol (v1.2)](docs/03-research/ml-03-evaluation-protocol.md) and [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md)
   - [Scientific Evaluation Protocol](docs/03-research/evaluation-protocol.md)
   - [W3-02 Benchmark Protocol](docs/03-research/w3-02-benchmark-protocol.md) and [W3-02 Benchmark Results](docs/03-research/w3-02-benchmark-results.md)
   - [Dataset Management & Quality Protocol](docs/03-research/datasets.md)
@@ -311,6 +397,7 @@ To ensure successful delivery within the 8-week developer capacity, the followin
 - **No Complex Distributed Infrastructure**: No PostgreSQL/PostGIS, Apache Kafka, Kubernetes, or microservices.
 - **No Authentication / Authorization**: The MVP is designed strictly as a localhost single-user tool.
 - **No Unverifiable Dark-Vessel Guarantees**: AIS signal gaps are flagged as reception or transponder gaps; no unverified claims of intentional deactivation, hostile intent, or sanction evasion will be made.
+- **Anomaly Results Cover Injected Faults Only**: The ML-05 evaluation measures detection of synthetic perturbations in real tracks (two test days, one port, Class A transceivers). The public AIS data has no labelled real incidents, so detection of real maritime anomalies is not claimed.
 
 ---
 

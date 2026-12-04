@@ -1,7 +1,7 @@
 # Machine Learning Vessel Behavior Anomaly Detection Research Proposal
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**  
-> **Document Version:** 1.2 (PROPOSAL — NOT FINALIZED; superseded-part notes added 2026-11-24)  
+> **Document Version:** 1.3 (PROPOSAL — NOT FINALIZED; superseded-part notes added 2026-11-24; ML-05 status note added 2026-12-04)  
 > **Lifecycle Status:** Candidate Research Proposal (Subject to Collaborator Review & Revision)  
 > **Track B Lead & Research Contributor:** Kishakya  
 > **Project Lead & Platform Architecture:** NipunaBhanuka18  
@@ -13,7 +13,7 @@
 > **PROPOSAL — NOT FINALIZED**  
 > This document constitutes a proposed research and experimentation roadmap for the Machine Learning (ML) Vessel Behavior Anomaly Detection track of Project AegisMar. Kishakya is entirely free to evaluate, refine, amend, or restructure the problem statement, feature engineering definitions, model selection, baseline architectures, and evaluation methodology defined herein.
 > 
-> **Scientific Integrity Notice**:
+> **Scientific Integrity Notice** *(original 2026-11-22 wording; see the 2026-12-04 status note below)*:
 > - No machine learning models have yet been implemented or trained in the codebase.
 > - All hypotheses ($H_{\text{ML1}}, H_{\text{ML2}}$) represent untested propositions awaiting empirical evaluation.
 > - Any example incident identifiers, vessel names, coordinates, and anomaly scores appearing in this document are **purely synthetic documentation examples** and do not represent authentic maritime incidents.
@@ -22,7 +22,12 @@
 > **Superseded parts (2026-11-24).** This proposal is kept as the original research framing. Two
 > accepted Track B documents now take precedence where they differ:
 > - [ML-02 Feature Specification v1.0](ml-02-feature-spec.md): exact feature formulas, guards and windowing (supersedes §5–§6 details).
-> - [ML-03 Evaluation Protocol v1.0](ml-03-evaluation-protocol.md): datasets, splits, perturbations, baselines, metrics and statistical tests (supersedes §7.1 thresholds and §8).
+> - [ML-03 Evaluation Protocol v1.2](ml-03-evaluation-protocol.md): datasets, splits, perturbations, baselines, metrics and statistical tests (supersedes §7.1 thresholds and §8).
+>
+> **Status (2026-12-04).** The detectors (R1 rules, Isolation Forest, LOF, ST-DBSCAN noise baseline) are
+> implemented and were evaluated once on the held-out test days ([ML-05 results](ml-05-evaluation-results.md)):
+> $H_{\text{ML1}}$ is supported and $H_{\text{ML2}}$ is not established. The integrity notice above is kept as
+> the original framing. The `vessel_anomaly_v1` contract in §10.2 is still provisional.
 >
 > Inline notes below mark each superseded statement.
 
