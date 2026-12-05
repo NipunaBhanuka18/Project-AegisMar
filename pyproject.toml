@@ -19,6 +19,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 dependencies = [
+    "duckdb>=2.0.1",
     "h3>=4.0.0",
     "numpy>=2.4.6",
     "pyarrow>=26.0.1",

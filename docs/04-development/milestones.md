@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.6 (2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed, `vessel_anomaly_v1` export pending)  
+**Document Version:** 2.7 (2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed, `vessel_anomaly_v1` export pending)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -31,7 +31,7 @@
 | **W3-02** | Week 3 | Comparative H1 Benchmarking (BallTree vs. H3) | 10 h | **Completed** | W3-01B, W3-02A |
 | **W4-01** | Week 4 | Stay-Point Extraction & Berth Polygon Exclusion | 15 h | **Completed** | W3-02 |
 | **W4-02** | Week 4 | Anchorage Dwell Metrics & Utilization Analytics | 10 h | **Completed** | W4-01 |
-| **W5-01** | Week 5 | DuckDB In-Process Analytics & Contract Integration | 15 h | Planned | W3-02, W4-02 |
+| **W5-01** | Week 5 | DuckDB In-Process Analytics & Contract Integration | 15 h | **Completed** | W3-02, W4-02 |
 | **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | Planned | W5-01 |
 | **W7-01** | Week 7 | Interactive Geospatial Web Map Dashboard | 15 h | Planned | W6-01 |
 | **W7-02** | Week 7 | End-to-End Pipeline Integration & Verification | 10 h | Planned | W7-01 |
@@ -41,6 +41,8 @@
 > **Week 3 (Track A) complete — 2026-11-28.** W3-01, W3-01A, W3-01B, W3-02A and W3-02 are complete. Next gate: Week 4, W4-01 (stay-point extraction and berth polygon exclusion), then W4-02 (anchorage dwell and utilization analytics).
 
 > **Week 4 (Track A) complete — 2026-12-04.** W4-01 and W4-02 are complete. Next gate: W5-01 (DuckDB in-process analytics and contract integration).
+
+> **W5-01 (Track A) complete — 2026-12-05.** DuckDB analytical storage and consumer-side `vessel_anomaly_v1` validation are implemented. Next gate: W6-01 (read-only FastAPI service).
 
 ---
 
@@ -322,15 +324,16 @@
 ### Milestone W5-01: DuckDB In-Process Analytics & Contract Integration
 - **Goal:** Integrate in-process DuckDB analytical query layer over Parquet partitions, generate precomputed GeoJSON layers, and establish contract ingestion validation for the provisional `vessel_anomaly_v1` GeoJSON schema.
 - **Estimated Hours:** 15 Hours
-- **Status:** Planned
+- **Status:** **Completed** (2026-12-05)
 - **Dependencies:** W3-02, W4-02
-- **Planned Deliverables:**
-  - `src/aegismar/storage/duckdb_engine.py` (DuckDB connection manager, Parquet view registration, analytical aggregation queries)
-  - Precomputed GeoJSON export pipelines for clusters and anchorages
-  - Contract validator and loader for `vessel_anomaly_v1` GeoJSON FeatureCollections
+- **Delivered:**
+  - [`src/aegismar/storage/duckdb_engine.py`](../../src/aegismar/storage/duckdb_engine.py) (`AegisMarDuckDB`): in-memory or file-backed DuckDB connection manager (session time zone `UTC`, no runtime extension install or load); `ais_observations` view over canonical Parquet (`read_parquet`, schema-checked, no bulk copy); validated `stay_points`, `designated_anchorages` and `candidate_informal_zones` tables from the W4-02 GeoJSONs; cluster assignments with a precomputed noise-free `clusters` table; analytical summary queries; read-only GeoJSON FeatureCollection builders for clusters, anchorages and anomalies (file export refuses to overwrite by default)
+  - Consumer-side `vessel_anomaly_v1` validator and optional loader: empty fixed-schema `vessel_anomalies` table when no export exists; fail-closed `ValueError` on invalid payloads; `observation_source_rows` unnested and joined to `ais_observations` on `(mmsi, source_row)`; stay-points linked on `(mmsi, timestamp_utc BETWEEN start_ts_utc AND end_ts_utc)`. Track B code is not imported (ADR-010)
+  - [`tests/unit/test_duckdb_engine.py`](../../tests/unit/test_duckdb_engine.py): lifecycle, schema, join, additivity, contract-validation, GeoJSON and latency tests
 - **Acceptance Checks:**
-  - Analytical queries execute in $< 50\text{ ms}$ over 100k precomputed records
-  - Storage layer ingests spatial layers and validates `vessel_anomaly_v1` contract payloads seamlessly
+  - [x] Analytical queries execute in $< 50\text{ ms}$ over 100k precomputed records (local run over 120k synthetic rows: median `~10–12 ms` for the AIS summary, vessel activity and cluster summary queries)
+  - [x] Storage layer ingests spatial layers and validates `vessel_anomaly_v1` contract payloads (consumer-side checks against the provisional contract on `feat/ml-05-anomaly-export`)
+  - [ ] `vessel_anomaly_v1` fields signed off by both track leads (ADR-010; pending Track B review)
 
 ### Milestone W6-01: Read-Only FastAPI Service Implementation
 - **Goal:** Implement stateless, read-only HTTP API serving precomputed analytical layers from DuckDB.
