@@ -131,11 +131,12 @@ flowchart TD
   - *Contract Note*: Raw Isolation Forest scores represent feature isolation depth and must never be represented as calibrated Bayesian probabilities of illicit intent.
 
 ### 3.8 Analytical Storage Layer (`aegismar.storage`)
-- **Status:** Planned (Week 6).
+- **Status:** Implemented (W5-01, 2026-12-05) in `src/aegismar/storage/duckdb_engine.py` (`AegisMarDuckDB`).
 - **Responsibilities:**
   - Store analytical tables in compressed Apache Parquet format.
-  - Embed an in-process DuckDB query engine to execute instant analytical aggregations over Parquet without data copying.
-  - Generate standards-compliant GeoJSON FeatureCollections for clusters, anchorages, and trajectory anomalies.
+  - Embed an in-process DuckDB query engine (`duckdb`, in-memory or file-backed, session time zone `UTC`, no runtime extension install or load) to execute analytical aggregations over Parquet without data copying: `ais_observations` is a view over `read_parquet`, checked against the canonical schema (`mmsi` `VARCHAR`, `source_row` `BIGINT`, `timestamp_utc` `TIMESTAMPTZ`).
+  - Register validated layers: W4-02 stay-points, designated anchorages (totals add only `primary_zone_totals` rows) and candidate informal zones; W2/W3 cluster assignments with a precomputed `clusters` table that excludes noise; and the optional `vessel_anomaly_v1` incidents, checked by a consumer-side validator (empty fixed-schema table when no export exists; fail-closed on invalid payloads; provisional until ADR-010 sign-off with Track B).
+  - Generate standards-compliant GeoJSON FeatureCollections for clusters, anchorages, and trajectory anomalies (read-only builders for W6-01; file export refuses to overwrite by default).
 
 ### 3.9 Orchestration & CLI Execution (`aegismar.cli`)
 - **Status:** Planned (Weeks 2–7).
