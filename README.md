@@ -37,7 +37,7 @@ The platform operates as a collaborative, multi-engine modular monolith structur
   - In-process DuckDB analytical storage with validated layers and `vessel_anomaly_v1` consumer validation (W5-01).
   - Read-only FastAPI service serving GeoJSON FeatureCollections from the DuckDB store, launched with `aegismar serve` (W6-01).
   - Track B trajectory feature extractor (ML-04), and the ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline) with the perturbation harness and evaluation runners (PR #12).
-  - **561 automated tests, 97.64% coverage** (local run on the W6-01 branch, 2026-12-05), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
+  - **561 automated tests, 97.64% coverage** (`main` at `c32d5e9`, PR #22; CI run 47511951119, 2026-12-05), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
 - **W3-02 result (single host, descriptive)**:
   - H3 matches BallTree exactly at every scale.
   - H3 r8 is slower below 100k, at parity at 100k, and **1.15× faster at full scale** (143,116 rows).
