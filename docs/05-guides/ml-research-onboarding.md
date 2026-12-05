@@ -1,7 +1,7 @@
 # ML Research Collaborator Onboarding Guide
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**  
-> **Document Version:** 1.3 (updated 2026-12-04 after the ML-05 evaluation; see §14)  
+> **Document Version:** 1.4 (updated 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed; see §14)  
 > **Target Audience:** Kishakya (ML Research Collaborator, Track B Lead) & Academic Collaborators  
 > **Track:** Track B — ML-Based Vessel Behavior Intelligence  
 > **Platform Lead:** NipunaBhanuka18  
@@ -41,13 +41,11 @@ As an AI research engineer, it is essential to distinguish between **what is cur
   - Track B data tooling: ML-01 dataset profiling (`experiments/anomaly/ml01_profile_dataset.py`), ML-02 drift breakdown (`experiments/anomaly/ml02_drift_breakdown.py`), and the NOAA bounding-box slicer (`scripts/slice_noaa_bbox.py`).
   - Trajectory kinematic feature extraction per [ML-02 v1.0](../03-research/ml-02-feature-spec.md) (`aegismar.anomaly.features`, ML-04, PR #6).
   - ML-05 detectors and evaluation (PR #12): R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline B0, the perturbation harness, and the single final test-day evaluation under [ML-03 v1.2](../03-research/ml-03-evaluation-protocol.md) ([results](../03-research/ml-05-evaluation-results.md)).
-  - 369 automated tests in `tests/` with 97.29% total code coverage (local run including ML-05, 2026-12-04).
-- **Specified but Not Yet Implemented**:
-  - Explainable incident export in the provisional `vessel_anomaly_v1` GeoJSON contract (remaining part of ML-05; fields to be confirmed with the Track A lead, [ADR-010](../02-architecture/decisions/ADR-010-separate-integrated-behavioral-ml-workstream.md)).
+  - Explainable incident export in the agreed `vessel_anomaly_v1` GeoJSON contract (`aegismar.anomaly.export`, ML-05, PR #24; [contract](../03-research/vessel-anomaly-v1-contract.md), agreed with the Track A lead under [ADR-010](../02-architecture/decisions/ADR-010-separate-integrated-behavioral-ml-workstream.md)).
+  - Track A W3-02 BallTree vs. H3 benchmark, W4-01/W4-02 stay-points, berth exclusion and anchorage analytics, W5-01 DuckDB store (which validates and loads `vessel_anomaly_v1`) and W6-01 read-only FastAPI service (`GET /api/v1/anomalies`).
+  - 581 automated tests in `tests/` with 97.46% total code coverage (local run on `main` after PR #24, 2026-12-05).
 - **Planned / Hypothesized (Not Yet Implemented)**:
-  - Comparative H1 benchmarking, BallTree vs. H3 (Track A, W3-02).
-  - Vessel stay-point extraction and berth polygon exclusion (Track A, Week 4).
-  - DuckDB analytical queries, FastAPI service and map dashboard (Track A, W5-01 to W7-01).
+  - Map dashboard (Track A, W7-01).
 
 Always check [docs/03-research/evidence-register.md](../03-research/evidence-register.md) if you are unsure whether a capability is verified or proposed.
 
@@ -252,18 +250,18 @@ Keep these real-world constraints in mind when designing your models:
 
 Here is a recommended starting sequence for your research track (no fixed deadlines; proceed at your own pace):
 
-- **ML-01: Literature & Schema Review** — *data profiling completed; literature review pending*:
+- **ML-01: Literature & Schema Review** — *completed*:
   - [x] Inspect `cleaned_ais.parquet` schema and distributions (`experiments/anomaly/ml01_profile_dataset.py`).
-  - [ ] Review key maritime anomaly literature (e.g., kinematic rules, trajectory windowing, Isolation Forests) and write summary notes.
+  - [x] Review key maritime anomaly literature and write summary notes ([ML-01 literature review](../03-research/ml-01-literature-review.md)).
 - **ML-02: Vessel Trajectory Feature Specification** — *completed* ([v1.0](../03-research/ml-02-feature-spec.md)).
 - **ML-03: Freeze Baseline Models and Evaluation Protocol** — *completed* ([v1.2](../03-research/ml-03-evaluation-protocol.md), amended twice before any test-day inspection); held-out days 2025-01-14 and 2025-01-22 downloaded, sliced, ingested and integrity-checked.
 - **ML-04: Feature Engineering Module & Baseline Experiments** — *completed* (PR #6):
   - Implement `src/aegismar/anomaly/features.py` exactly as specified in ML-02, with the ML-02 §11 verification cases in `tests/unit/test_anomaly.py`.
   - Build the D0 vessel partition (ML-03 §3.2) and record its hash.
   - Extract features for the development day (2025-01-01) and log a reproducible experiment under `experiments/outputs/anomaly/`.
-- **ML-05: Anomaly Model Evaluation & `vessel_anomaly_v1` Export** — *in progress*:
+- **ML-05: Anomaly Model Evaluation & `vessel_anomaly_v1` Export** — *completed*:
   - [x] Perturbation harness, R1 rule scorer, Isolation Forest / LOF, and the single frozen test-day evaluation, all per ML-03 (PR #12; [results](../03-research/ml-05-evaluation-results.md)).
-  - [ ] Export explainable incidents as `vessel_anomaly_v1` GeoJSON (contract fields confirmed with the Track A lead first).
+  - [x] Export explainable incidents as `vessel_anomaly_v1` GeoJSON (PR #24; contract agreed with the Track A lead on 2026-12-05; [contract](../03-research/vessel-anomaly-v1-contract.md)).
 
 Welcome aboard! Feel free to raise questions, suggest alternative modeling ideas, and adapt the proposal to match your research interests.
 
@@ -274,5 +272,6 @@ Welcome aboard! Feel free to raise questions, suggest alternative modeling ideas
 | Version | Date | Change |
 |---|---|---|
 | 1.1 | 2026-11-22 | Collaborator onboarding baseline. |
+| 1.4 | 2026-12-05 | ML-01 completed (literature review) and ML-05 completed (`vessel_anomaly_v1` export, PR #24; contract agreed); implemented status updated with Track A W3-02 to W6-01 (581 tests, 97.46% coverage); linked the contract page. |
 | 1.3 | 2026-12-04 | Updated implemented/specified status after ML-04 and the ML-05 evaluation (369 tests, 97.29% coverage); development now uses two days (ML-03 v1.1); recorded the re-ingested test-day folders `_v1_1`; updated the ML backlog (ML-04 completed, ML-05 in progress with the `vessel_anomaly_v1` export pending). |
 | 1.2 | 2026-11-24 | Corrected the Haversine import example (`haversine_distance_meters`); documented the on-disk row order; added the `scripts/slice_noaa_bbox.py` slicing step with verified expected results; updated implemented/planned status (H3 implemented; 92 tests, 94% coverage); linked ML-02/ML-03; added the held-out test days, outage and cadence limitations; updated the ML backlog status. |

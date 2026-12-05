@@ -1,10 +1,10 @@
 # Research Evidence Register & Verification Matrix
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**  
-> **Document Version:** 1.4  
+> **Document Version:** 1.5  
 > **Lifecycle Status:** Active Evidence Baseline  
 > **Maintained By:** NipunaBhanuka18 (Project Lead) & Kishakya (Track B Lead)  
-> **Last Reconciled:** 2026-12-04 (Track B ML-05 test-day evaluation: `CLM-ANO-01` resolved, `CLM-ANO-06` to `CLM-ANO-08` added, §2.2 Track B evaluation datasets; W4-01, W3-02 and v1.1 reconciliation unchanged)  
+> **Last Reconciled:** 2026-12-05 (`CLM-ANO-09` added: `vessel_anomaly_v1` export validated by producer and consumer). 2026-12-04 (Track B ML-05 test-day evaluation: `CLM-ANO-01` resolved, `CLM-ANO-06` to `CLM-ANO-08` added, §2.2 Track B evaluation datasets; W4-01, W3-02 and v1.1 reconciliation unchanged)  
 
 ---
 
@@ -23,17 +23,17 @@ Every claim in this register is categorized under one of six strict evidentiary 
 
 ### Claim Accounting & Evidentiary Category Totals
 
-The register currently tracks **27 formal claims** classified across the evidentiary hierarchy:
+The register currently tracks **28 formal claims** classified across the evidentiary hierarchy:
 
 | Evidentiary Category | Claim Count | Active Claim Identifiers |
 |---|---|---|
 | **1. Implemented and Code-Inspected** | 0 | *(Baseline modules covered under Category 2 checks)* |
 | **2. Tested by Automated Checks** | 14 | `CLM-ING-01`, `CLM-ING-02`, `CLM-ING-03`, `CLM-ING-04`, `CLM-ING-05`, `CLM-SPA-01`, `CLM-SPA-02`, `CLM-CLU-01`, `CLM-CLU-02`, `CLM-CLU-03`, `CLM-CLU-06`, `CLM-STY-01`, `CLM-ANO-05`, `CLM-ANO-08` |
-| **3. Experimentally Observed** | 11 | `CLM-ING-06`, `CLM-ING-08`, `CLM-CLU-04`, `CLM-CLU-07`, `CLM-STY-02`, `CLM-ANO-01`, `CLM-ANO-02`, `CLM-ANO-03`, `CLM-ANO-04`, `CLM-ANO-06`, `CLM-ANO-07` |
+| **3. Experimentally Observed** | 12 | `CLM-ING-06`, `CLM-ING-08`, `CLM-CLU-04`, `CLM-CLU-07`, `CLM-STY-02`, `CLM-ANO-01`, `CLM-ANO-02`, `CLM-ANO-03`, `CLM-ANO-04`, `CLM-ANO-06`, `CLM-ANO-07`, `CLM-ANO-09` |
 | **4. Independently Reproduced** | 1 | `CLM-ING-07` |
 | **5. Reported by Development Assistant** | 1 | `CLM-CLU-05` |
 | **6. Planned or Hypothesized** | 0 | *(none; `CLM-ANO-01` was resolved by the ML-05 test-day evaluation on 2026-12-04)* |
-| **Total Tracked Claims** | **27** | |
+| **Total Tracked Claims** | **28** | |
 
 > [!CAUTION]
 > **Scientific Integrity Guardrails**:
@@ -153,6 +153,7 @@ Track B (ML-03 v1.2) uses two development days and two held-out test days. All w
 | **CLM-ANO-06** | Experimentally Observed | **H-ML2 not established:** Isolation Forest (M1) does **not** achieve a higher PR-AUC than R1 on the same test population: ΔPR-AUC (M1 − R1) = **−0.075** (one-sided 95% lower bound −0.105, $p \approx 1.0$, Holm: H₀ kept). M1's attribution accuracy (0.977, lower bound 0.958) meets the ≥ 0.90 condition, but the ranking condition fails. | Same as `CLM-ANO-01` | Same as `CLM-ANO-01` | [ml-05-evaluation-results.md](ml-05-evaluation-results.md) §0, §3; `ml05_test_final/metrics.json` | **Verified on Local Disk** (single final evaluation, 2026-12-04) | A non-rejection is "not established", not proof of no difference (ML-03 §8); the point estimate favours R1. Attribution uses R1's primary factor for every method. |
 | **CLM-ANO-07** | Experimentally Observed | On the **unperturbed** test days, at the frozen thresholds, R1 raises **148.4** false-alarm incidents per 1,000 vessel-hours on primary vessels (823 incidents over 5,544 vessel-hours), versus M1 29.4, M2 49.2 and B0 46.4; **92%** of R1's flagged windows (2,037 of 2,218) are stationary vessels. At the frozen threshold R1 detects nearly all headline-size faults but few sub-headline ones (e.g. A1 5–15 kt: 28–35 of 317 injections; B 30–60°: 7 of 206). | Same test days, all windows (ML-03 §6.4) | Same as `CLM-ANO-01` | [ml-05-evaluation-results.md](ml-05-evaluation-results.md) §7, §8 | **Verified on Local Disk** | Incidents = overlapping flagged windows of a vessel merged; the cause of stationary alerts (likely position jitter at berth or anchor) is not established. |
 | **CLM-ANO-08** | Tested by Automated Checks | The ML-05 code implements ML-03 v1.2: perturbation types A1/A2/B/C1/C2 re-derived through the production cleaner, eligibility and eligible-context windows, window labels with unknown masking, PR-AUC / F1-at-threshold / event recall / attribution, vessel-cluster bootstrap, the R1 scorer, M1/M2 models, B0 with one cached BallTree graph per radius (identical labels to direct runs), and the stage 4 freeze guards and §8 decision rules (paired bootstrap, one-sided bounds, Holm–Bonferroni). | Synthetic fixtures (plus real-data checks when data is present) | ML-03 v1.2; PR #12 | `src/aegismar/anomaly/`; `tests/unit/test_anomaly.py` (62 tests), `tests/unit/test_anomaly_final_evaluation.py` (8 tests); suite 369 passed, 97.29% coverage (local, 2026-12-04) | **Verified** (Tests pass) | Software correctness only; detection performance is `CLM-ANO-01`/`CLM-ANO-06`/`CLM-ANO-07`. |
+| **CLM-ANO-09** | Experimentally Observed | The `vessel_anomaly_v1` export of R1 incidents for 2025-01-01 is valid under the agreed contract: 37,932 windows scored, 2,009 alerted, merged into **702 incidents** (208 vessels; stationary 614, mixed 49, moving 39). The producer validator and the Track A W5-01 consumer validator both report **0 violations**; `load_vessel_anomalies` loads 702 rows and `anomalies_geojson()` returns 702 features. Every incident (702/702) has a non-null `primary_factor` with its score. The re-run from a clean tree gives features identical to the first run. | Canonical v1.1 day 2025-01-01 (`bdde2581…af48`); DEV-train calibration (515 of 702 incidents on DEV-train vessels) | Frozen R1 (tag `ml05-freeze-v1`, threshold 0.97447); export code `2a96f01` (PR #24), clean tree | `experiments/anomaly/ml05_export_incidents.py`; `src/aegismar/anomaly/export.py`; `tests/unit/test_anomaly_export.py` (20 tests); `experiments/outputs/anomaly/ml05_export/20250101_final/` (git-ignored; GeoJSON SHA-256 `56c8c63f630859f3ad7ded4f320fb269004baef38a4ecbd7ad0d63a9ef696743`); [contract](vessel-anomaly-v1-contract.md) | **Verified** (local run 2026-12-05; consumer check on `main` `5eb4edc`) | Contract and explanation validity only, not detection quality. Development day, not an evaluation result; scores are relative indices, not probabilities; most incidents are on stationary vessels (`CLM-ANO-07`). |
 
 ---
 
@@ -238,4 +239,11 @@ uv run python -W ignore experiments/anomaly/ml05_validation_run.py `
   --output experiments/outputs/anomaly/ml05_validation_repro --workers 3
 #    The single final test-day evaluation (ml05_test_evaluation.py --mode final) was run once on
 #    2026-12-04 and must not be re-run for new results (ML-03 §3.4); see ml-05-evaluation-results.md §14.
+
+# 10. Track B vessel_anomaly_v1 export (CLM-ANO-09). Needs a clean git tree and a NEW output folder;
+#     test days are refused. Compare the GeoJSON features (not the file hash: metadata records time and commit).
+uv run python experiments/anomaly/ml05_export_incidents.py `
+  --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet `
+  --dev-input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet data/processed/lalb_20250108/cleaned_ais.parquet `
+  --output experiments/outputs/anomaly/ml05_export/<new-folder>
 ```

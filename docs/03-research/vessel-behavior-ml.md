@@ -1,7 +1,7 @@
 # Machine Learning Vessel Behavior Anomaly Detection Research Proposal
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**  
-> **Document Version:** 1.3 (PROPOSAL — NOT FINALIZED; superseded-part notes added 2026-11-24; ML-05 status note added 2026-12-04)  
+> **Document Version:** 1.4 (PROPOSAL — NOT FINALIZED; superseded-part notes added 2026-11-24; ML-05 status note added 2026-12-04; §10.2 superseded by the agreed contract 2026-12-05)  
 > **Lifecycle Status:** Candidate Research Proposal (Subject to Collaborator Review & Revision)  
 > **Track B Lead & Research Contributor:** Kishakya  
 > **Project Lead & Platform Architecture:** NipunaBhanuka18  
@@ -27,7 +27,10 @@
 > **Status (2026-12-04).** The detectors (R1 rules, Isolation Forest, LOF, ST-DBSCAN noise baseline) are
 > implemented and were evaluated once on the held-out test days ([ML-05 results](ml-05-evaluation-results.md)):
 > $H_{\text{ML1}}$ is supported and $H_{\text{ML2}}$ is not established. The integrity notice above is kept as
-> the original framing. The `vessel_anomaly_v1` contract in §10.2 is still provisional.
+> the original framing.
+>
+> **Contract (2026-12-05).** `vessel_anomaly_v1` was agreed by both track leads and is exported for 2025-01-01
+> (PR #24). The [agreed contract](vessel-anomaly-v1-contract.md) supersedes the provisional draft in §10.2.
 >
 > Inline notes below mark each superseded statement.
 
@@ -282,7 +285,12 @@ The ML track consumes the canonical PyArrow / Parquet schema defined in `src/aeg
 ### 10.2 Proposed Vessel Anomaly Output Contract (`vessel_anomaly_v1.json`)
 
 > [!NOTE]
-> **Provisional Status**: This output contract is a proposed baseline. It is provisional until Kishakya evaluates trajectory window structures and confirms field requirements with the platform serving layer.
+> **Superseded (2026-12-05).** The contract was agreed by both track leads; see
+> [`vessel-anomaly-v1-contract.md`](vessel-anomaly-v1-contract.md) for the fields actually exported. The draft
+> and synthetic example below are kept as the original proposal; several field names differ (for example the
+> `factor_contributions` keys, and `model_id` is `aegismar_r1_rules`).
+>
+> *Original note:* This output contract is a proposed baseline. It is provisional until Kishakya evaluates trajectory window structures and confirms field requirements with the platform serving layer.
 
 The ML subsystem will produce GeoJSON FeatureCollections adhering to the `vessel_anomaly_v1` specification. Each detected incident is represented as a GeoJSON Feature.
 

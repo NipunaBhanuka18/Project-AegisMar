@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.8 (2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed, `vessel_anomaly_v1` export pending)  
+**Document Version:** 2.9 (2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -56,11 +56,11 @@
 
 | Milestone ID | Target Phase | Target Deliverable | Est. Hours | Status | Dependencies |
 |---|---|---|---|---|---|
-| **ML-01** | Phase 1 | Domain Literature, AIS Schema & Telemetry Review | 10 h | **In Progress** (data profiling completed; literature review pending) | None (Cleaned Parquet available) |
+| **ML-01** | Phase 1 | Domain Literature, AIS Schema & Telemetry Review | 10 h | **Completed** (data profiling, PR #2; [literature review](../03-research/ml-01-literature-review.md)) | None (Cleaned Parquet available) |
 | **ML-02** | Phase 2 | Vessel Trajectory Kinematic Feature Specification | 15 h | **Completed** | ML-01 (profiling) |
 | **ML-03** | Phase 3 | Baseline Models & Evaluation Protocol Freezing | 15 h | **Completed** | ML-02 |
 | **ML-04** | Phase 4 | Feature Engineering Module & Baseline Experiments | 20 h | **Completed** (PR #6) | ML-03, `cleaned_ais.parquet` |
-| **ML-05** | Phase 5 | Anomaly Model Evaluation & `vessel_anomaly_v1` Export | 20 h | **In Progress** (evaluation completed on the test days, PR #12; `vessel_anomaly_v1` export pending) | ML-04 |
+| **ML-05** | Phase 5 | Anomaly Model Evaluation & `vessel_anomaly_v1` Export | 20 h | **Completed** (evaluation on the test days, PR #12; `vessel_anomaly_v1` export, PR #24; [contract](../03-research/vessel-anomaly-v1-contract.md)) | ML-04 |
 
 ---
 
@@ -408,7 +408,7 @@
 ### Milestone ML-01: Domain Literature & AIS Telemetry Review
 - **Goal:** Review maritime anomaly detection literature and existing `docs/03-research/vessel-behavior-ml.md`. Profile canonical AIS telemetry fields (`cleaned_ais.parquet`) and understand sensor sentinels/limits.
 - **Estimated Hours:** 10 Hours
-- **Status:** **In Progress** — data profiling completed (2026-11-23); literature review pending
+- **Status:** **Completed** — data profiling completed (2026-11-23); literature review completed (2026-12-04)
 - **Dependencies:** Cleaned Parquet available (`data/processed/lalb_20250101/cleaned_ais.parquet`)
 - **Planned Deliverables:**
   - Literature review notes and telemetry field profiling summary
@@ -417,9 +417,10 @@
   - `experiments/anomaly/ml01_profile_dataset.py` (PR #2): reproducible profile JSON/Markdown recording git commit and input SHA-256 (reporting cadence, SOG distribution, field availability by class/group, segmentation, kinematic ranges, feed-wide silences)
   - Independent reproduction of the D0 dataset from NOAA via the new `scripts/slice_noaa_bbox.py` (143,156 sample rows; SHA-256 `42e4f766...` matches the documented sample)
   - Feature candidate list confirmed and formalized in ML-02
+  - [`docs/03-research/ml-01-literature-review.md`](../03-research/ml-01-literature-review.md): 25 references (AIS data limits, surveys, method families, evaluation without labels, explainability) mapped to Track B design choices
 - **Acceptance Checks:**
   - [x] Telemetry limits, sentinels, and reception gap realities documented with measured evidence (ML-02 §2, C1–C10)
-  - [ ] Literature review notes written
+  - [x] Literature review notes written ([ML-01 literature review](../03-research/ml-01-literature-review.md))
 
 ### Milestone ML-02: Vessel Trajectory Kinematic Feature Specification
 - **Goal:** Formulate mathematical definitions for kinematic acceleration, angular course rates, drift angles, and transponder reporting intervals. Define windowing parameters (sliding time window vs. fixed-ping strides).
@@ -462,16 +463,15 @@
 ### Milestone ML-05: Anomaly Model Evaluation & `vessel_anomaly_v1` Export
 - **Goal:** Implement rule-based scorer and Isolation Forest model. Evaluate PR-AUC, precision, recall, and false alarm rates against density noise baselines. Export explainable incident GeoJSON adhering to `vessel_anomaly_v1`.
 - **Estimated Hours:** 20 Hours
-- **Status:** **In Progress** — evaluation completed (PR #12; single final test-day evaluation run 2026-12-04); `vessel_anomaly_v1` export pending
+- **Status:** **Completed** — evaluation completed (PR #12; single final test-day evaluation run 2026-12-04); `vessel_anomaly_v1` export completed (PR #24; contract agreed by both track leads 2026-12-05)
 - **Dependencies:** ML-04
 - **Deliverables (completed):**
   - `src/aegismar/anomaly/rules.py` (R1 rule scorer with primary-factor attribution) and `src/aegismar/anomaly/models.py` (M1 Isolation Forest, M2 LOF, B0 ST-DBSCAN noise baseline)
   - `src/aegismar/anomaly/evaluation.py` (perturbation harness, eligibility, labels, metrics, vessel bootstrap) and `src/aegismar/anomaly/final_evaluation.py` (freeze guards, ML-03 §8 decision rules)
   - Stage 3 validation (`experiments/anomaly/ml05_validation_run.py`); thresholds and models frozen at `9ee56b4`, tag `ml05-freeze-v1`
   - Stage 4 single final evaluation on T1/T2 (`experiments/anomaly/ml05_test_evaluation.py`); results in [`ml-05-evaluation-results.md`](../03-research/ml-05-evaluation-results.md): **H-ML1 supported** (ΔF1 R1 − B0 = 0.415, one-sided 95% lower bound 0.385), **H-ML2 not established** (ΔPR-AUC M1 − R1 = −0.075)
-- **Deliverables (pending):**
-  - Exported `vessel_anomaly_v1` GeoJSON artifacts ready for DuckDB ingestion (contract fields to be confirmed with the Track A lead first; ADR-010)
+  - `src/aegismar/anomaly/export.py` and `experiments/anomaly/ml05_export_incidents.py` (PR #24): R1 incidents exported as `vessel_anomaly_v1` GeoJSON for 2025-01-01 (702 incidents, 208 vessels), validated by the producer and by the W5-01 consumer; contract reference in [`vessel-anomaly-v1-contract.md`](../03-research/vessel-anomaly-v1-contract.md) (ADR-010 §9)
 - **Acceptance Checks:**
   - [x] Rule-based and ML models evaluated on held-out splits (test days 2025-01-14 and 2025-01-22, vessels not in DEV-train)
-  - [ ] Incident outputs validate against `vessel_anomaly_v1` schema
-  - [ ] Factor attributions provide physical explanations for 100% of alerts (R1 gives a primary factor for every window it scores; to be confirmed for the exported incidents)
+  - [x] Incident outputs validate against `vessel_anomaly_v1` schema (2025-01-01 export: 0 violations in the producer validator and in the W5-01 consumer validator; 702 incidents loaded)
+  - [x] Factor attributions provide physical explanations for 100% of alerts (every exported R1 incident, 702 of 702, has a non-null `primary_factor` with its score and the `observed_*` physical values; M1/M2 are not exported because they have no explanation of their own)
