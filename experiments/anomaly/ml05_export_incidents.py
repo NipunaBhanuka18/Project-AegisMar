@@ -8,6 +8,10 @@ partition must match the frozen partition hash.
 The test-day firewall stays closed here (test days are refused); exports of evaluation days are not
 needed for the platform demo and would add nothing to the frozen results.
 
+The export refuses to run from a working tree with uncommitted changes, so the ``git`` block of the
+metadata always names the commit that produced it (``--allow-dirty`` is for local development only
+and records ``dirty: true``).
+
 Usage (canonical day 2025-01-01):
     uv run python experiments/anomaly/ml05_export_incidents.py \
         --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet \
@@ -69,7 +73,21 @@ def main() -> int:
         "--frozen-dir", type=Path, default=Path("experiments/outputs/anomaly/ml05_validation")
     )
     ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument(
+        "--allow-dirty",
+        action="store_true",
+        help="development only: run with uncommitted changes (recorded as git.dirty = true)",
+    )
     args = ap.parse_args()
+
+    git = git_state()
+    if git["dirty"] and not args.allow_dirty:
+        print(
+            "Refusing: working tree has uncommitted changes; commit first so the metadata names "
+            "the producing commit (or pass --allow-dirty for a development run)",
+            file=sys.stderr,
+        )
+        return 2
 
     try:
         verify_file_hashes(args.frozen_dir, {f: FROZEN_SHA256[f] for f in R1_FILES})
@@ -115,10 +133,10 @@ def main() -> int:
     on_dev_train = sum(f["properties"]["mmsi"] in set(partition.train) for f in features)
     metadata: dict[str, Any] = {
         "experiment_id": EXPERIMENT_ID,
-        "generated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        "generated_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "day": day,
         "input": {
-            "path": str(args.input),
+            "path": args.input.as_posix(),
             "file_sha256": sha256_file(args.input),
             "content_fingerprint_sha256": compute_content_fingerprint(
                 args.input
@@ -130,7 +148,7 @@ def main() -> int:
         "r1_threshold": threshold,
         "incident_rule": "overlapping R1-alerted windows of one vessel merged (ML-03 section 6.4)",
         "feature_spec": FEATURE_SPEC_VERSION,
-        "git": git_state(),
+        "git": git,
         "note": (
             "Operational export, not an evaluation result. Detection quality was measured only on "
             "synthetic perturbations (docs/03-research/ml-05-evaluation-results.md); about 92% of "
