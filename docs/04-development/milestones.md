@@ -326,7 +326,7 @@
 ### Milestone W5-01: DuckDB In-Process Analytics & Contract Integration
 - **Goal:** Integrate in-process DuckDB analytical query layer over Parquet partitions, generate precomputed GeoJSON layers, and establish contract ingestion validation for the provisional `vessel_anomaly_v1` GeoJSON schema.
 - **Estimated Hours:** 15 Hours
-- **Status:** **Completed** (2026-12-05)
+- **Status:** **Completed** (2026-12-05; PR #21, merged as `9a4d191`)
 - **Dependencies:** W3-02, W4-02
 - **Delivered:**
   - [`src/aegismar/storage/duckdb_engine.py`](../../src/aegismar/storage/duckdb_engine.py) (`AegisMarDuckDB`): in-memory or file-backed DuckDB connection manager (session time zone `UTC`, no runtime extension install or load); `ais_observations` view over canonical Parquet (`read_parquet`, schema-checked, no bulk copy); validated `stay_points`, `designated_anchorages` and `candidate_informal_zones` tables from the W4-02 GeoJSONs; cluster assignments with a precomputed noise-free `clusters` table; analytical summary queries; read-only GeoJSON FeatureCollection builders for clusters, anchorages and anomalies (file export refuses to overwrite by default)
@@ -340,7 +340,7 @@
 ### Milestone W6-01: Read-Only FastAPI Service Implementation
 - **Goal:** Implement stateless, read-only HTTP API serving precomputed analytical layers from DuckDB.
 - **Estimated Hours:** 10 Hours
-- **Status:** **Completed** (2026-12-05)
+- **Status:** **Completed** (2026-12-05; PR #22, merged as `c32d5e9`)
 - **Dependencies:** W5-01
 - **Delivered:**
   - [`src/aegismar/api/main.py`](../../src/aegismar/api/main.py): `create_app` factory over `AegisMarDuckDB` (injected store, or one built at startup from factory settings or `AEGISMAR_API_*` environment variables: a DuckDB file opened `read_only`, or W4-02 / cluster / anomaly artifacts loaded into memory; sources are never written). GET-only endpoints `/health`, `/api/v1/clusters`, `/api/v1/anchorages` and `/api/v1/anomalies` returning GeoJSON FeatureCollections; anchorage totals add `primary_zone_totals` zones only (`flag_only_not_additive` zones are never summed)
