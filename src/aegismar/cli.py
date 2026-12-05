@@ -37,6 +37,9 @@ DEFAULT_ANCHORAGES_INPUT = "data/processed/lalb_20250101_v1_1/cleaned_ais.parque
 DEFAULT_ANCHORAGES_GEOJSON = "data/reference/lalb_anchorages_20250101.geojson"
 DEFAULT_BERTHS_GEOJSON = "data/reference/lalb_berth_infrastructure.geojson"
 DEFAULT_ANCHORAGES_OUTPUT = "experiments/outputs/w4_02_anchorages"
+# Mirrors aegismar.api.DEFAULT_HOST/PORT; the API (FastAPI) is imported only by ``serve``.
+DEFAULT_SERVE_HOST = "127.0.0.1"
+DEFAULT_SERVE_PORT = 8000
 _STAY_DEFAULTS = StayPointConfig()
 _ANALYTICS_DEFAULTS = AnchorageAnalyticsConfig()
 
@@ -323,6 +326,51 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Allow overwriting existing anchorage output files",
+    )
+
+    # Read-only API service (W6-01)
+    serve_parser = subparsers.add_parser(
+        "serve",
+        help=(
+            "Serve precomputed clusters, anchorages and anomalies through the read-only FastAPI "
+            "service (GET only; source files are never modified)"
+        ),
+    )
+    serve_parser.add_argument(
+        "--host",
+        type=str,
+        default=DEFAULT_SERVE_HOST,
+        help=f"Bind address (default: {DEFAULT_SERVE_HOST})",
+    )
+    serve_parser.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_SERVE_PORT,
+        help=f"Bind port (default: {DEFAULT_SERVE_PORT})",
+    )
+    serve_parser.add_argument(
+        "--database",
+        type=str,
+        default=None,
+        help="Existing AegisMar DuckDB file, opened read-only (overrides the artifact options)",
+    )
+    serve_parser.add_argument(
+        "--anchorages-dir",
+        type=str,
+        default=None,
+        help="Directory with the W4-02 stay-point, designated and informal-zone GeoJSON outputs",
+    )
+    serve_parser.add_argument(
+        "--cluster-assignments",
+        type=str,
+        default=None,
+        help="W2/W3 cluster assignment Parquet file",
+    )
+    serve_parser.add_argument(
+        "--anomalies",
+        type=str,
+        default=None,
+        help="Optional vessel_anomaly_v1 GeoJSON export",
     )
 
     return parser
@@ -699,6 +747,41 @@ def handle_anchorages(args: argparse.Namespace) -> int:
     return 0
 
 
+def handle_serve(args: argparse.Namespace) -> int:
+    """Execute the read-only API service subcommand (W6-01)."""
+    from aegismar.api import ApiSettings, serve
+
+    if not 0 < args.port < 65536:
+        print(f"Error: --port must be in 1..65535, got {args.port}", file=sys.stderr)
+        return 1
+    env = ApiSettings.from_env()
+
+    def pick(value: str | None, fallback: Path | None) -> Path | None:
+        return Path(value) if value else fallback
+
+    settings = ApiSettings(
+        database=pick(args.database, env.database),
+        anchorages_dir=pick(args.anchorages_dir, env.anchorages_dir),
+        cluster_assignments=pick(args.cluster_assignments, env.cluster_assignments),
+        anomalies=pick(args.anomalies, env.anomalies),
+    )
+    print("=================================================================")
+    print("Project AegisMar - Read-Only API Service (W6-01)")
+    print("=================================================================")
+    print(f"Listening on:             http://{args.host}:{args.port}")
+    print(f"DuckDB database:          {settings.database}")
+    print(f"Anchorages dir:           {settings.anchorages_dir}")
+    print(f"Cluster assignments:      {settings.cluster_assignments}")
+    print(f"Anomalies export:         {settings.anomalies}")
+    print("-----------------------------------------------------------------")
+    try:
+        serve(host=args.host, port=args.port, settings=settings)
+    except Exception as e:
+        print(f"Fatal error while serving the API: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Main CLI entrypoint."""
     parser = build_parser()
@@ -714,6 +797,8 @@ def main(argv: list[str] | None = None) -> int:
         return handle_fingerprint(args)
     if args.command == "anchorages":
         return handle_anchorages(args)
+    if args.command == "serve":
+        return handle_serve(args)
     parser.print_help()
     return 0
 

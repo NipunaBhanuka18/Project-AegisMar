@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.7 (2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed, `vessel_anomaly_v1` export pending)  
+**Document Version:** 2.8 (2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed, `vessel_anomaly_v1` export pending)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -32,7 +32,7 @@
 | **W4-01** | Week 4 | Stay-Point Extraction & Berth Polygon Exclusion | 15 h | **Completed** | W3-02 |
 | **W4-02** | Week 4 | Anchorage Dwell Metrics & Utilization Analytics | 10 h | **Completed** | W4-01 |
 | **W5-01** | Week 5 | DuckDB In-Process Analytics & Contract Integration | 15 h | **Completed** | W3-02, W4-02 |
-| **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | Planned | W5-01 |
+| **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | **Completed** | W5-01 |
 | **W7-01** | Week 7 | Interactive Geospatial Web Map Dashboard | 15 h | Planned | W6-01 |
 | **W7-02** | Week 7 | End-to-End Pipeline Integration & Verification | 10 h | Planned | W7-01 |
 | **W8-01** | Week 8 | Automated Benchmark Execution (10k, 50k, 100k) | 15 h | Planned | W7-02 |
@@ -43,6 +43,8 @@
 > **Week 4 (Track A) complete — 2026-12-04.** W4-01 and W4-02 are complete. Next gate: W5-01 (DuckDB in-process analytics and contract integration).
 
 > **W5-01 (Track A) complete — 2026-12-05.** DuckDB analytical storage and consumer-side `vessel_anomaly_v1` validation are implemented. Next gate: W6-01 (read-only FastAPI service).
+
+> **W6-01 (Track A) complete — 2026-12-05.** The read-only FastAPI service and `aegismar serve` are implemented over the W5-01 store. Next gate: W7-01 (interactive geospatial web map dashboard).
 
 ---
 
@@ -338,13 +340,17 @@
 ### Milestone W6-01: Read-Only FastAPI Service Implementation
 - **Goal:** Implement stateless, read-only HTTP API serving precomputed analytical layers from DuckDB.
 - **Estimated Hours:** 10 Hours
-- **Status:** Planned
+- **Status:** **Completed** (2026-12-05)
 - **Dependencies:** W5-01
-- **Planned Deliverables:**
-  - `src/aegismar/api/main.py`
-  - Endpoints for `/health`, `/api/v1/clusters`, `/api/v1/anchorages`, `/api/v1/anomalies`
+- **Delivered:**
+  - [`src/aegismar/api/main.py`](../../src/aegismar/api/main.py): `create_app` factory over `AegisMarDuckDB` (injected store, or one built at startup from factory settings or `AEGISMAR_API_*` environment variables: a DuckDB file opened `read_only`, or W4-02 / cluster / anomaly artifacts loaded into memory; sources are never written). GET-only endpoints `/health`, `/api/v1/clusters`, `/api/v1/anchorages` and `/api/v1/anomalies` returning GeoJSON FeatureCollections; anchorage totals add `primary_zone_totals` zones only (`flag_only_not_additive` zones are never summed)
+  - `aegismar serve` in [`src/aegismar/cli.py`](../../src/aegismar/cli.py) (default `127.0.0.1:8000`)
+  - [`tests/unit/test_api.py`](../../tests/unit/test_api.py): `TestClient` tests for health, GeoJSON payloads, filters, `405` on write methods, `422` on invalid query parameters, `503` on missing or invalid layers, lifecycle and source immutability
+  - Dependencies: `fastapi` and `uvicorn` (runtime); `httpx` (`dev`, required by `TestClient`)
 - **Acceptance Checks:**
-  - API returns valid GeoJSON FeatureCollections; zero state mutation endpoints exist
+  - [x] API returns valid GeoJSON FeatureCollections; zero state mutation endpoints exist (write methods return `405`)
+  - [x] Optional anomaly layer: an absent export serves a valid empty `vessel_anomaly_v1` collection; an export that fails validation returns `503`
+  - [ ] `vessel_anomaly_v1` fields signed off by both track leads (ADR-010; pending Track B review)
 
 ### Milestone W7-01: Interactive Geospatial Web Map Dashboard
 - **Goal:** Build the browser-based map interface for geospatial layer inspection and anomaly triage.

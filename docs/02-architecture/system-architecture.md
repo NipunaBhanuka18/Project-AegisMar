@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.2  
+**Document Version:** 2.3 (2026-12-05: W6-01 read-only API implemented)  
 **Status:** Collaborative Architecture Baseline  
 **Architectural Style:** Python-First Modular Monolith with Parallel Research Tracks  
 **Research Tracks & Ownership:**  
@@ -146,12 +146,19 @@ flowchart TD
     - `aegismar cluster --engine [balltree|h3] --eps-dist <meters> --eps-time <sec>`
     - `aegismar anchorages --input <parquet> --anchorages <geojson> --berths <geojson> --output <dir>` (implemented, W4-02): writes `anchorage_metrics.json`, `designated_anchorages.geojson`, `candidate_informal_zones.geojson` and `stay_points.geojson`
     - `aegismar anomalies --threshold <score>`
-    - `aegismar serve --host 127.0.0.1 --port 8000`
+    - `aegismar serve --host 127.0.0.1 --port 8000` (implemented, W6-01): runs the read-only API with uvicorn; layer sources via `--database` (DuckDB file, opened read-only) or `--anchorages-dir`, `--cluster-assignments` and `--anomalies` (falling back to `AEGISMAR_API_*` environment variables)
 
 ### 3.10 Thin Read-Only API & Map Interface (`aegismar.api` & `aegismar.ui`)
-- **Status:** Planned (Weeks 6–7).
+- **Status:** API implemented (W6-01, 2026-12-05) in `src/aegismar/api/main.py`; map UI planned (W7-01).
 - **Responsibilities:**
-  - Serve precomputed GeoJSON files and DuckDB query results through a stateless, read-only FastAPI service running on `localhost:8000`.
+  - Serve precomputed GeoJSON files and DuckDB query results through a stateless, read-only FastAPI service running on `localhost:8000` (`aegismar serve`, default bind `127.0.0.1:8000`).
+  - Back every response with one `AegisMarDuckDB` store: injected into `create_app`, or built at startup from a DuckDB file opened `read_only` or from precomputed artifacts loaded into memory. Source files are never written; an app-owned store is closed on shutdown, and access to the single DuckDB connection is serialized.
+  - Expose GET endpoints only (write methods return `405`; invalid query parameters return `422`):
+    - `GET /health`: service status, version, read-only flag, loaded layers, anomaly availability and per-layer load errors (always `200`; `status` is `degraded` when a layer failed to load).
+    - `GET /api/v1/clusters`: noise-free cluster FeatureCollection (`geometry=hull|centroid`).
+    - `GET /api/v1/anchorages`: designated anchorages plus candidate informal zones (`include_informal`, `zone_group`); totals add `primary_zone_totals` zones only, `flag_only_not_additive` zones are reported but never summed.
+    - `GET /api/v1/anomalies`: `vessel_anomaly_v1` incidents (`min_score`, `mmsi`); a valid empty collection when no export is loaded, `503` when a configured export fails contract validation (contract provisional until ADR-010 sign-off).
+  - Return `503` when a layer an endpoint needs is not loaded, instead of serving partial data.
   - Host a zero-build-step browser UI (vanilla HTML/JS + Leaflet or MapLibre) providing interactive layer toggles, trajectory inspection, and anomaly score detail modals.
 
 ---

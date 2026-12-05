@@ -25,18 +25,19 @@ The platform operates as a collaborative, multi-engine modular monolith structur
 <a id="current-status"></a>
 ## 2. Current Status & Research Tracks
 
-- **Phase**: **Week 5 — Track A `W5-01` completed (2026-12-05); Week 4 (`W4-01`, `W4-02`) completed 2026-12-04.**
-  - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)). **W4-02** adds `aegismar anchorages`: designated-anchorage dwell metrics by unique MMSI and `CANDIDATE_INFORMAL_WAITING_ZONE` clustering of undesignated stays (unconfirmed candidates; they can be marinas or berth-coverage gaps). **W5-01** adds [`src/aegismar/storage/duckdb_engine.py`](src/aegismar/storage/duckdb_engine.py): in-process DuckDB analytics over the canonical Parquet and the W4-02 / cluster layers, read-only GeoJSON builders, and consumer-side validation of the provisional `vessel_anomaly_v1` contract (optional until Track B's export lands).
+- **Phase**: **Week 6 — Track A `W6-01` completed (2026-12-05); `W5-01` completed 2026-12-05; Week 4 (`W4-01`, `W4-02`) completed 2026-12-04.**
+  - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)). **W4-02** adds `aegismar anchorages`: designated-anchorage dwell metrics by unique MMSI and `CANDIDATE_INFORMAL_WAITING_ZONE` clustering of undesignated stays (unconfirmed candidates; they can be marinas or berth-coverage gaps). **W5-01** adds [`src/aegismar/storage/duckdb_engine.py`](src/aegismar/storage/duckdb_engine.py): in-process DuckDB analytics over the canonical Parquet and the W4-02 / cluster layers, read-only GeoJSON builders, and consumer-side validation of the provisional `vessel_anomaly_v1` contract (optional until Track B's export lands). **W6-01** adds the read-only FastAPI service [`src/aegismar/api/main.py`](src/aegismar/api/main.py) (`/health`, `/api/v1/clusters`, `/api/v1/anchorages`, `/api/v1/anomalies`; GET only) and `aegismar serve` (default `127.0.0.1:8000`).
   - Track B: **ML-01 to ML-04 merged** (ML-01 literature review pending). **ML-05 evaluation completed** on the held-out test days (PR #12): H-ML1 supported (R1 beats the density-noise baseline B0 by 0.415 F1), H-ML2 not established (Isolation Forest does not beat R1). See [ML-05 results](docs/03-research/ml-05-evaluation-results.md).
-  - Next: W6-01 read-only FastAPI service (Track A); ML-05 `vessel_anomaly_v1` incident export and ADR-010 field sign-off with Track A (Track B).
+  - Next: W7-01 interactive geospatial dashboard (Track A); ML-05 `vessel_anomaly_v1` incident export and ADR-010 field sign-off with Track A (Track B).
 - **State**:
   - Validated AIS ingestion pipeline (`zstd` Parquet + manifest, logical content fingerprints).
   - Reference Haversine `BallTree` ST-DBSCAN (`stdbscan-core-first-v1.0`) and an independent $O(N^2)$ brute-force oracle.
   - Uber H3 candidate neighborhood provider (Option B correctness contract).
   - Stay-point extraction with berth exclusion and layered anchorage classification (W4-01), and anchorage dwell analytics by unique MMSI with candidate informal waiting zones (W4-02).
   - In-process DuckDB analytical storage with validated layers and `vessel_anomaly_v1` consumer validation (W5-01).
+  - Read-only FastAPI service serving GeoJSON FeatureCollections from the DuckDB store, launched with `aegismar serve` (W6-01).
   - Track B trajectory feature extractor (ML-04), and the ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline) with the perturbation harness and evaluation runners (PR #12).
-  - **511 automated tests, 97.61% coverage** (local run on the W5-01 branch, 2026-12-05), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
+  - **561 automated tests, 97.64% coverage** (local run on the W6-01 branch, 2026-12-05), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
 - **W3-02 result (single host, descriptive)**:
   - H3 matches BallTree exactly at every scale.
   - H3 r8 is slower below 100k, at parity at 100k, and **1.15× faster at full scale** (143,116 rows).
@@ -48,9 +49,9 @@ The platform operates as a collaborative, multi-engine modular monolith structur
   - See [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) (§9 below for the summary table).
 - **Codebase Implementation**: Pre-alpha (`0.1.0.dev1`).
 - **Research Tracks**:
-  - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: read-only FastAPI service (W6-01), building on the W5-01 DuckDB storage layer.
+  - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: interactive geospatial dashboard (W7-01), building on the W6-01 read-only API.
   - **Track B (ML Anomaly Detection Lead: Kishakya)**: ML-01 to ML-04 done (ML-01 literature review pending) and the ML-05 evaluation done; next is the explainable incident export in the `vessel_anomaly_v1` GeoJSON contract, with fields to be agreed with Track A first (consumed by the W5-01 storage layer). Independent track; see [ML Research Proposal](docs/03-research/vessel-behavior-ml.md), [ML-02 Feature Specification](docs/03-research/ml-02-feature-spec.md), [ML-03 Evaluation Protocol](docs/03-research/ml-03-evaluation-protocol.md), [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) and [Collaborator Onboarding Guide](docs/05-guides/ml-research-onboarding.md).
-  - Shared analytical storage (DuckDB) implemented in W5-01; read-only FastAPI service and geospatial map dashboard planned for Weeks 6–7.
+  - Shared analytical storage (DuckDB) implemented in W5-01 and the read-only FastAPI service in W6-01; geospatial map dashboard planned for Week 7.
 
 ---
 
@@ -139,7 +140,7 @@ flowchart TD
 | **Data Engine** | Implemented (`pyarrow`, `duckdb` W5-01) | `duckdb`, `pyarrow` | Columnar Parquet I/O (`zstd`) via PyArrow; in-process DuckDB analytics over Parquet (W5-01). |
 | **Anomaly Detection** | Implemented: features (ML-04), R1 / Isolation Forest / LOF / B0 and evaluation (ML-05) | `numpy`, `pyarrow`, `scikit-learn` (`IsolationForest`, `LocalOutlierFactor`) | ECDF-calibrated rule scoring with a named primary factor per window; scikit-learn unsupervised baselines; no new dependency added. |
 | **Spatial Indexing**| Implemented: BallTree (W2-01) & H3 (W3-01B) | `numpy`, `scikit-learn`, `h3` (4.x) | Haversine `BallTree` reference engine and empirical H3 hexagonal candidate provider (calibrated Res 7–9) with fail-closed fallback; bit-for-bit graph parity verified on authentic NOAA AIS. |
-| **Web Service** | *Planned (W6)* | `fastapi`, `uvicorn` | Lightweight, asynchronous, typed, read-only HTTP endpoints serving GeoJSON. |
+| **Web Service** | Implemented (W6-01) | `fastapi`, `uvicorn` | Lightweight, asynchronous, typed, read-only HTTP endpoints serving GeoJSON. |
 | **Geospatial UI** | *Planned (W7)* | Vanilla JS + Leaflet / MapLibre | Zero-build-step interactive geospatial visualization. |
 
 ---
@@ -197,7 +198,7 @@ Independent parallel research track with its own flexible milestone backlog (`ML
 | **W4-01** | Stay-Point Extraction & Anchorage Dwell Identification | Week 4 | **Completed** ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)) |
 | **W4-02** | Anchorage Basin Dwell & Utilization Analytics | Week 4 | **Completed** (`aegismar anchorages`) |
 | **W5-01** | DuckDB In-Process Analytics & Contract Integration | Week 5 | **Completed** (`aegismar.storage`) |
-| **W6-01** | Read-Only FastAPI Service Implementation | Week 6 | Planned |
+| **W6-01** | Read-Only FastAPI Service Implementation | Week 6 | **Completed** (`aegismar.api`) |
 | **W7-01** | Geospatial Incident Dashboard & End-to-End Demo | Week 7 | Planned |
 | **W8-01** | Benchmark Execution, Reproducibility & Research Report | Week 8 | Planned |
 
