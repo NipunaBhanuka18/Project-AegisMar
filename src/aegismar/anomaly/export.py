@@ -5,8 +5,9 @@ same rule ML-03 section 6.4 uses to count false-alarm incidents (a window starti
 current incident's end opens a new incident). Each incident becomes one GeoJSON ``Feature``; one
 dataset day becomes one ``FeatureCollection``.
 
-Only the frozen R1 scorer and its frozen threshold are used; nothing is fitted here. The contract is
-provisional until both track leads agree on it (ADR-010).
+Only the frozen R1 scorer and its frozen threshold are used; nothing is fitted here. Both track
+leads agreed the contract on 2026-12-05 (ADR-010 section 9; reference page:
+docs/03-research/vessel-anomaly-v1-contract.md).
 
 Conventions (``vessel_anomaly_v1``):
 

@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.3 (2026-12-05: W6-01 read-only API implemented)  
+**Document Version:** 2.4 (2026-12-05: W6-01 read-only API implemented; `vessel_anomaly_v1` export implemented and contract agreed)  
 **Status:** Collaborative Architecture Baseline  
 **Architectural Style:** Python-First Modular Monolith with Parallel Research Tracks  
 **Research Tracks & Ownership:**  
@@ -118,7 +118,7 @@ flowchart TD
   - Calculate unique vessel dwell metrics ($\text{count}(\text{distinct } MMSI)$, median waiting hours) to avoid sampling-frequency skew.
 
 ### 3.7 Kinematic Trajectory Anomaly Analysis (`aegismar.anomaly`)
-- **Status:** Active ML Track (Track Lead: Kishakya). Feature specification (ML-02) and evaluation protocol (ML-03 v1.2) accepted; `aegismar.anomaly` implements the feature extractor (ML-04) and the R1 / Isolation Forest / LOF detectors with their evaluation (ML-05, [results](../03-research/ml-05-evaluation-results.md)). The `vessel_anomaly_v1` incident export is not yet implemented.
+- **Status:** ML Track milestones ML-01 to ML-05 completed (Track Lead: Kishakya). Feature specification (ML-02) and evaluation protocol (ML-03 v1.2) accepted; `aegismar.anomaly` implements the feature extractor (ML-04), the R1 / Isolation Forest / LOF detectors with their evaluation (ML-05, [results](../03-research/ml-05-evaluation-results.md)), and the `vessel_anomaly_v1` incident export (`aegismar.anomaly.export`, PR #24; [contract](../03-research/vessel-anomaly-v1-contract.md), agreed by both track leads under ADR-010).
 - **Responsibilities:**
   - Trajectory windowing and kinematic feature extraction (`aegismar.anomaly.features`):
     - Instantaneous acceleration and speed deltas ($\Delta \text{SOG} / \Delta t$).
@@ -127,7 +127,7 @@ flowchart TD
   - Transparent rule-based heuristic scoring engine (`aegismar.anomaly.rules`) outputting continuous score $\in [0.0, 1.0]$.
   - Unsupervised machine learning models (`aegismar.anomaly.models`): Isolation Forest and candidate alternative baselines (LOF / Mahalanobis).
   - Synthetic perturbation and leakage-free evaluation harness (`aegismar.anomaly.evaluation`).
-  - Serialization of incident outputs conforming to the versioned `vessel_anomaly_v1` GeoJSON contract.
+  - Serialization of incident outputs conforming to the versioned `vessel_anomaly_v1` GeoJSON contract (`aegismar.anomaly.export`: merged R1 incidents with per-factor scores and physical values, `motion_state` and data-quality context; producer-side validator).
   - *Contract Note*: Raw Isolation Forest scores represent feature isolation depth and must never be represented as calibrated Bayesian probabilities of illicit intent.
 
 ### 3.8 Analytical Storage Layer (`aegismar.storage`)

@@ -3,7 +3,7 @@
 **Status:** Executed. Single final evaluation under the frozen [ML-03 v1.2 evaluation protocol](ml-03-evaluation-protocol.md) (§10 step 6).  
 **Run date:** 2026-12-04  
 **Track:** B (Vessel Behavior ML) — Kishakya  
-**Milestone:** ML-05 (evaluation part; the `vessel_anomaly_v1` export is still pending, see §13)  
+**Milestone:** ML-05 (evaluation part; the `vessel_anomaly_v1` export was completed afterwards in PR #24, see §13)  
 **Code:** [`experiments/anomaly/ml05_test_evaluation.py`](../../experiments/anomaly/ml05_test_evaluation.py) (stage 4) and [`ml05_validation_run.py`](../../experiments/anomaly/ml05_validation_run.py) (stage 3); detectors in [`src/aegismar/anomaly/`](../../src/aegismar/anomaly/) (PR #12)  
 **Result records:** `experiments/outputs/anomaly/ml05_test_final/` and `experiments/outputs/anomaly/ml05_validation/` (git-ignored: `metrics.json`, `metadata.json`, `thresholds.json`, `predictions.parquet`, `perturbations.jsonl`)
 
@@ -339,11 +339,11 @@ The frozen settings in §1 come from the stage 3 validation run (`EXP-ML05-DEV-V
 - **Attribution uses R1's primary factor** for every method (M1/M2 have no explanation of their own), as in validation.
 - **Stationary-vessel false alarms** for R1 would need a stay-point / berth mask in an operational setting (cf. Track A W4-01 stay-point work).
 
-## 13. What ML-05 still needs
+## 13. What ML-05 still needs (updated 2026-12-05: completed)
 
 - **No re-run and no tuning:** these are the final ML-05 evaluation numbers under ML-03 v1.2.
-- **`vessel_anomaly_v1` export (open):** the milestone also requires exporting explainable incident GeoJSON that validates against the `vessel_anomaly_v1` contract ([milestones](../04-development/milestones.md), ML-05 acceptance checks). The contract is provisional ([ADR-010](../02-architecture/decisions/ADR-010-separate-integrated-behavioral-ml-workstream.md)); its fields are to be confirmed with the Track A lead before implementation, because Track A W5-01 will ingest it.
-- **"Physical explanation for 100% of alerts" (open):** R1 assigns a primary factor to every window it scores (6,520,397 scored test-day windows in `predictions.parquet`, 0 without a factor); whether the export can explain 100% of exported alerts (including M1/M2 alerts, which have no explanation of their own) is decided together with the export.
+- **`vessel_anomaly_v1` export (done, PR #24):** R1 incidents are exported as `vessel_anomaly_v1` GeoJSON using only the frozen R1 model and threshold. The contract was agreed by both track leads on 2026-12-05 ([contract](vessel-anomaly-v1-contract.md); [ADR-010](../02-architecture/decisions/ADR-010-separate-integrated-behavioral-ml-workstream.md) §9). The 2025-01-01 export (702 incidents, 208 vessels) passes the producer validator and the Track A W5-01 consumer validator with 0 errors. The export is an operational layer on a development day, not an additional evaluation result.
+- **"Physical explanation for 100% of alerts" (done):** R1 assigns a primary factor to every window it scores (6,520,397 scored test-day windows in `predictions.parquet`, 0 without a factor). Only R1 alerts are exported, and every exported incident (702 of 702 on 2025-01-01) has a non-null `primary_factor` with its score and the underlying physical values. M1/M2 alerts are not exported because they have no explanation of their own.
 
 ## 14. How to reproduce
 

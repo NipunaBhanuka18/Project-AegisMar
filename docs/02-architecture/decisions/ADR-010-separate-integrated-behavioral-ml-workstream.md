@@ -1,6 +1,6 @@
 # ADR-010: Decoupled Parallel Behavioral ML Workstream with Contract-Based Integration
 
-**Status:** Accepted  
+**Status:** Accepted (amended 2026-12-05: `vessel_anomaly_v1` agreed, see §9)  
 **Date:** 2026-11-22  
 **Deciders:** NipunaBhanuka18 (Project Lead) & Kishakya (Proposed ML Collaborator, agreed in principle)  
 **Technical Scope:** Collaborative System Architecture & Workstream Decoupling  
@@ -72,10 +72,35 @@ We establish a **Decoupled Parallel Workstream Architecture** governed by two st
 
 ## 7. Known Limitations
 
-- The ML anomaly model is not yet implemented; the `vessel_anomaly_v1` schema is provisional until Kishakya reviews and confirms trajectory windowing structures.
+- The ML anomaly model is not yet implemented; the `vessel_anomaly_v1` schema is provisional until Kishakya reviews and confirms trajectory windowing structures. *(Original 2026-11-22 wording; resolved by the 2026-12-05 amendment in §9.)*
 
 ---
 
 ## 8. Conditions for Revisiting
 
 - The two researchers agree on a structural revision to the anomaly output contract during Milestone ML-02.
+
+---
+
+## 9. Amendment (2026-12-05): `vessel_anomaly_v1` agreed
+
+Both track leads signed off `vessel_anomaly_v1` on 2026-12-05. It is no longer provisional. The decision in §3
+is unchanged; this section records how the contract was settled.
+
+- **Contract reference:** [`docs/03-research/vessel-anomaly-v1-contract.md`](../../03-research/vessel-anomaly-v1-contract.md)
+  (fields, types, nullability, score meaning, metadata, worked 2025-01-01 example). It supersedes the draft in
+  [`vessel-behavior-ml.md` §10.2](../../03-research/vessel-behavior-ml.md).
+- **Producer (Track B):** `src/aegismar/anomaly/export.py` and `experiments/anomaly/ml05_export_incidents.py`
+  (PR #24), using only the frozen R1 model and threshold (tag `ml05-freeze-v1`).
+- **Consumer (Track A):** W5-01 `load_vessel_anomalies` / `validate_vessel_anomaly_v1` in
+  `src/aegismar/storage/duckdb_engine.py` (PR #21) and W6-01 `GET /api/v1/anomalies` (PR #22). Track A keeps a
+  pinned copy of the contract constants rather than importing Track B code; a unit test checks the pinned factor
+  groups against `aegismar.anomaly.rules`.
+- **Evidence:** the 2025-01-01 export (702 incidents) passes both validators with 0 errors and loads into the
+  W5-01 store (702 rows) and the W6-01 query (702 features).
+- **Differences from the §3 outline:** the agreed contract adds `vessel_name`, `vessel_type`,
+  `transceiver_class`, `motion_state`, `n_observations` and `n_windows`; `model_id` is `aegismar_r1_rules`
+  (rule scorer, not Isolation Forest); and the collection carries run metadata (input hashes, freeze commit,
+  threshold, producing commit).
+- **Future changes:** still need agreement from both leads and a joint PR (§5), a new `schema_version` for
+  breaking changes, and matching updates to both validators and the contract page.
