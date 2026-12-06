@@ -109,6 +109,59 @@
     node.classList.toggle("error", Boolean(isError));
   }
 
+  // ------------------------------------------------------------------ theme
+  // theme.js (in <head>) applies the saved or system theme before first paint; this wires the
+  // toggle. Only "light"/"dark" are stored. Until the user picks one, the system setting is
+  // followed live.
+  const THEME_KEY = "aegismar-theme";
+  const THEMES = ["light", "dark"];
+
+  function storedTheme() {
+    try {
+      const value = window.localStorage.getItem(THEME_KEY);
+      return THEMES.indexOf(value) >= 0 ? value : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function systemThemeQuery() {
+    return window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    const next = theme === "dark" ? "light" : "dark";
+    const button = $("theme-toggle");
+    const label = "Switch to " + next + " mode";
+    button.setAttribute("aria-pressed", String(theme === "dark"));
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    $("theme-label").textContent = next === "dark" ? "Dark" : "Light";
+  }
+
+  function currentTheme() {
+    const value = document.documentElement.getAttribute("data-theme");
+    return THEMES.indexOf(value) >= 0 ? value : "light";
+  }
+
+  applyTheme(currentTheme());
+  $("theme-toggle").addEventListener("click", function () {
+    const theme = currentTheme() === "dark" ? "light" : "dark";
+    try {
+      window.localStorage.setItem(THEME_KEY, theme);
+    } catch (_) {
+      // Storage unavailable: the choice still applies for this page view.
+    }
+    applyTheme(theme);
+  });
+  const systemQuery = systemThemeQuery();
+  if (systemQuery && systemQuery.addEventListener) {
+    systemQuery.addEventListener("change", function (event) {
+      if (!storedTheme()) applyTheme(event.matches ? "dark" : "light");
+    });
+  }
+
   // ------------------------------------------------------------------ map
   // Fixed zoom limits so the view never depends on whether a basemap is loaded.
   const map = L.map("map", { minZoom: 3, maxZoom: 18 }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);

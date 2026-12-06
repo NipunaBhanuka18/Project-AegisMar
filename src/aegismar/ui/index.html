@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>AegisMar — Geospatial Map Dashboard</title>
+  <script src="/ui/theme.js"></script>
   <link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/ui/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/ui/styles.css">
@@ -11,7 +13,13 @@
 <body>
   <header class="topbar">
     <h1>AegisMar <span class="subtitle">Maritime Traffic Map (read-only)</span></h1>
-    <div id="health" class="health health-pending" role="status" aria-live="polite">Checking API…</div>
+    <div class="topbar-actions">
+      <div id="health" class="health health-pending" role="status" aria-live="polite">Checking API…</div>
+      <button type="button" id="theme-toggle" class="button theme-toggle" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <span class="theme-icon" aria-hidden="true"></span>
+        <span id="theme-label">Dark</span>
+      </button>
+    </div>
   </header>
 
   <main class="layout">

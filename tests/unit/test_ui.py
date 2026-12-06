@@ -90,6 +90,7 @@ def test_root_serves_dashboard_with_security_headers(client: TestClient) -> None
 def test_every_referenced_asset_is_served_locally(client: TestClient) -> None:
     refs = index_refs()
     assert set(refs) == {
+        "/ui/theme.js",
         "/ui/favicon.svg",
         "/ui/vendor/leaflet/leaflet.css",
         "/ui/styles.css",
@@ -131,7 +132,101 @@ def test_app_js_reads_the_get_api_only() -> None:
     assert 'method: "GET"' in source
     assert not re.search(r"\b(POST|PUT|PATCH|DELETE)\b", source)
     # Feature properties come from data files: render with textContent, never as HTML.
-    assert not re.search(r"\.(innerHTML|outerHTML)\b|insertAdjacentHTML|document\.write", source)
+    for name in ("app.js", "theme.js"):
+        text = ui_text(name)
+        assert not re.search(r"\.(innerHTML|outerHTML)\b|insertAdjacentHTML|document\.write", text)
+        assert not re.search(r"\beval\(|new Function\(", text)
+    assert "fetch(" not in ui_text("theme.js")  # the theme bootstrap makes no requests
+
+
+# ------------------------------------------------------------------------------------ theme
+def test_theme_toggle_markup_is_accessible() -> None:
+    html = ui_text("index.html")
+    button = re.search(r'<button[^>]*id="theme-toggle"[^>]*>', html)
+    assert button is not None
+    tag = button.group(0)
+    assert 'type="button"' in tag
+    assert 'aria-pressed="false"' in tag
+    assert 'aria-label="Switch to dark mode"' in tag
+    assert 'id="theme-label"' in html
+    assert '<meta name="color-scheme" content="light dark">' in html
+
+
+def test_theme_is_applied_before_first_paint_without_inline_script() -> None:
+    html = ui_text("index.html")
+    head = html.split("</head>")[0]
+    # CSP forbids inline scripts, so the bootstrap is a same-origin file loaded in <head>,
+    # before the stylesheets, without defer/async (no light/dark flash).
+    assert '<script src="/ui/theme.js"></script>' in head
+    assert head.index("/ui/theme.js") < head.index("/ui/styles.css")
+    assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html)  # no inline <script> blocks
+    assert not re.search(r"\son[a-z]+=", html)  # no inline event handlers
+    assert "style=" not in html  # no inline style attributes
+
+
+def test_theme_storage_is_validated_and_follows_system_preference() -> None:
+    boot = ui_text("theme.js")
+    source = ui_text("app.js")
+    for text in (boot, source):
+        assert '"aegismar-theme"' in text
+        assert "(prefers-color-scheme: dark)" in text
+        assert "try {" in text  # storage may be unavailable (private mode, blocked cookies)
+    # Only "light"/"dark" are accepted from storage; anything else falls back to the system.
+    assert 'theme !== "light" && theme !== "dark"' in boot
+    assert 'const THEMES = ["light", "dark"];' in source
+    assert "THEMES.indexOf(value) >= 0 ? value : null" in source
+    assert "window.localStorage.setItem(THEME_KEY, theme)" in source
+    assert "if (!storedTheme()) applyTheme(" in source  # live system changes until user picks
+    assert 'button.setAttribute("aria-pressed", String(theme === "dark"))' in source
+
+
+def test_both_themes_define_the_palette_and_honor_reduced_motion() -> None:
+    css = ui_text("styles.css")
+    light = css.split(':root[data-theme="light"]')[1].split("}")[0]
+    dark = css.split(':root[data-theme="dark"]')[1].split("}")[0]
+    for block in (light, dark):
+        for var in ("--bg", "--panel", "--text", "--muted", "--border", "--contour", "--current"):
+            assert f"{var}:" in block, var
+    assert "color-scheme: light" in light and "color-scheme: dark" in dark
+    reduced = css.split("@media (prefers-reduced-motion: reduce)")[1].split("\n}")[0]
+    assert "animation: none" in reduced
+    assert "transition: none" in reduced
+
+
+def test_maritime_background_stays_outside_the_map() -> None:
+    css = ui_text("styles.css")
+    deco = css.split("body::before,\nbody::after {")[1].split("}")[0]
+    assert "z-index: -1" in deco
+    assert "pointer-events: none" in deco
+    assert "position: fixed" in deco
+    assert "isolation: isolate" in css  # decorative layers stay behind every UI element
+    # The map cell is opaque and stacked above the decoration; nothing styles Leaflet panes.
+    map_rule = css.split("\n.map {")[1].split("}")[0]
+    assert "background:" in map_rule and "z-index: 0" in map_rule
+    assert ".leaflet-" not in css
+    # Background art is a same-origin SVG (allowed by img-src 'self'), used as a mask.
+    assert 'url("/ui/bg-currents.svg")' in css
+    assert not re.search(r"url\((?![\"']?/ui/)", css)  # no remote or data: URLs in the CSS
+
+
+def test_background_asset_is_static_svg(client: TestClient) -> None:
+    response = client.get("/ui/bg-currents.svg")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/svg+xml")
+    svg = response.text
+    assert svg.lstrip().startswith("<svg")
+    assert not re.search(r"<script|\son[a-z]+=|href=", svg)  # inert artwork only
+
+
+def test_csp_still_blocks_inline_scripts(client: TestClient) -> None:
+    csp = client.get("/").headers["content-security-policy"]
+    directives = dict(d.strip().split(" ", 1) for d in csp.split(";") if d.strip())
+    assert directives["script-src"] == "'self'"
+    assert directives["default-src"] == "'self'"
+    assert directives["connect-src"] == "'self'"
+    assert directives["img-src"] == "'self' data: https://tile.openstreetmap.org"
+    assert directives["object-src"] == "'none'"
+    assert directives["frame-ancestors"] == "'none'"
 
 
 def test_dashboard_carries_required_caveats() -> None:
