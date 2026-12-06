@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.11 (2026-12-06: W7-01 merged (PR #26), dashboard polish pending PR review; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
+**Document Version:** 2.12 (2026-12-06: W7-01 closed out, PR #26 and dashboard polish PR #27 merged; Track B anomaly export awaited; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -46,7 +46,7 @@
 
 > **W6-01 (Track A) complete — 2026-12-05.** The read-only FastAPI service and `aegismar serve` are implemented over the W5-01 store. Next gate: W7-01 (interactive geospatial web map dashboard).
 
-> **W7-01 (Track A) complete — 2026-12-05 (merged in PR #26 `14c56c1` on 2026-12-06; basemap and rendering polish on `fix/w7-01-dashboard-polish`, pending PR review).** The zero-build-step map dashboard is served by `aegismar serve` at `/`. Next gate: W7-02 (end-to-end pipeline integration and verification).
+> **W7-01 (Track A) complete — 2026-12-05 (merged in PR #26 `14c56c1`; basemap, rendering, contract-copy and theme polish merged in PR #27 `91db33d`; both 2026-12-06).** The real `vessel_anomaly_v1` export is still awaited from Track B, and W7-02 regenerates the W2-01 clusters from v1.1. The zero-build-step map dashboard is served by `aegismar serve` at `/`. Next gate: W7-02 (end-to-end pipeline integration and verification).
 
 ---
 
@@ -357,7 +357,7 @@
 ### Milestone W7-01: Interactive Geospatial Web Map Dashboard
 - **Goal:** Build the browser-based map interface for geospatial layer inspection and anomaly triage.
 - **Estimated Hours:** 15 Hours
-- **Status:** **Completed** (2026-12-05; merged in PR #26 `14c56c1` on 2026-12-06)
+- **Status:** **Completed** (2026-12-05; merged in PR #26 `14c56c1` and polish PR #27 `91db33d` on 2026-12-06; `main` CI run 47619277466 passed)
 - **Dependencies:** W6-01
 - **Delivered:**
   - [`src/aegismar/ui/`](../../src/aegismar/ui/): zero-build-step dashboard (`index.html`, `app.js`, `styles.css`; vanilla JS, no npm or bundler) with Leaflet 1.9.4 vendored under `ui/vendor/leaflet/` (BSD-2-Clause `LICENSE` included; npm tarball SHA-512 checked against the registry, file SHA-256 pinned in tests), so it works without a CDN. The OpenStreetMap basemap is optional and is the only remote request
@@ -369,7 +369,11 @@
 - **Acceptance Checks:**
   - [x] Layer toggles, feature inspection and factor decompositions for anomaly incidents (checked in a headless browser against a live `aegismar serve` on synthetic data)
   - [ ] Map renders 100k+ points smoothly: not yet measured. The dashboard draws one hull or centroid per cluster (not raw points) with Leaflet's canvas renderer; to be measured on real v1.1 outputs in W7-02
+  - [x] Empty anomaly layer: without `--anomalies` the API serves a valid empty collection and the dashboard shows the "no export loaded" notice
+  - [x] Browser retest of basemap off, the dark/light toggle and the outer maritime background (user-reported, 2026-12-06)
+  - [ ] Anomaly layer on the real 2025-01-01 export: the real `vessel_anomaly_v1` export for 2025-01-01 (702 incidents, GeoJSON SHA-256 `56c8c63f…6743`) is awaited from Track B. It is not on the Track A workstation and cannot be generated there: the exporter needs the DEV day `data/processed/lalb_20250108/cleaned_ais.parquet` and the frozen R1 artefacts in `experiments/outputs/anomaly/ml05_validation/`, neither of which is present
   - Deferred: a vessel-track layer (no track endpoint exists in the W6-01 API)
+  - Carried into W7-02: the local W2-01 cluster artifact predates v1.1 (2025-01-01) and records no input hash; W7-02 regenerates it from v1.1
 
 ### Milestone W7-02: End-to-End Pipeline Integration & Verification
 - **Goal:** Verify seamless data flow from raw AIS CSV through Parquet, clustering, stay-points, DuckDB, FastAPI, and UI dashboard.
