@@ -1,7 +1,7 @@
 # Project AegisMar — Live State Pointer
 
 > **Dated Snapshot — Verify Before Acting**
-> Last verified: `2026-12-06` | Verified `main` / `origin/main` SHA: `6ee95b414eb6211cb9e97030b6c294e156de265e` (PR #25 merged)
+> Last verified: `2026-12-06` | Verified `main` / `origin/main` SHA: `14c56c11b55b2914f7a80712a1f8009eb72de67d` (PR #26 merged)
 > Re-check `git status`, `origin/main`, open PRs, reviews, and checks at the start of every session. Update this file only on milestone completion or PR merges.
 
 ## Authoritative Documentation
@@ -31,11 +31,12 @@
   - `W4-02` anchorage dwell analytics and candidate informal waiting zones (PR #20 `cdd5159`).
   - `W5-01` DuckDB analytical storage and `vessel_anomaly_v1` consumer validation (PR #21 `9a4d191`).
   - `W6-01` read-only FastAPI service and `aegismar serve` (PR #22 `c32d5e9`).
+  - `W7-01` interactive geospatial map dashboard at `/` (PR #26 `14c56c1`, merged 2026-12-06).
 - **Merged Track B:** `ML-01` profiling (PR #2 `87b9845`), `ML-02` feature spec (PR #3 `c4b9344`), `ML-03` evaluation protocol (PR #4 `b26b319`; amended to v1.2 in PR #13 `379ec16`), Track B doc sync (PR #5 `c088ee4`), `ML-04` trajectory features (PR #6 `95b7e50`), `ML-01` literature review (`9082679`, pushed directly to `main`), `ML-05` detectors, perturbation harness and test-day evaluation (PR #12 `7dd6053`), `ML-05` evaluation results docs (PR #19 `7adeaa2`), `ML-05` `vessel_anomaly_v1` incident export (PR #24 `aded963`), Track B completion docs and ADR-010 contract sign-off (PR #25 `6ee95b4`). **All Track B milestones ML-01 to ML-05 are completed.**
 - **Merged shared/docs:** agent continuity (PR #7 `dea008a`), canonical dataset v1.1 reconciliation and safe ingest commands (PR #11 `f7c475b`), post-W6-01 status sync (PR #23 `5eb4edc`).
-- **Merged PRs:** #1–#25.
-- **Open PRs:** Check GitHub live. As of `2026-12-06`: none open. Branch `feat/clu-w7-01-map-dashboard` (`W7-01` map dashboard, merged with `main` at `6ee95b4`) is pushed and awaiting a PR. PR #12 was merged with a merge commit, so the freeze commit `9ee56b4` (tag `ml05-freeze-v1`) stays in history.
-- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest recorded `main` push run (run 47536702012, `aded963`, 2026-12-05): **success**, 580 passed and 1 skipped (581 tests), 97.46% coverage. Local run on `main` at `6ee95b4`: 581 passed. Local run on the W7-01 branch after merging `6ee95b4`: 614 passed, 97.46% coverage.
+- **Merged PRs:** #1–#26.
+- **Open PRs:** Check GitHub live. As of `2026-12-06`: none open. Branch `fix/w7-01-dashboard-polish` (W7-01 dashboard fixes, based on `14c56c1`) is pushed and awaiting a PR. PR #12 was merged with a merge commit, so the freeze commit `9ee56b4` (tag `ml05-freeze-v1`) stays in history.
+- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 47610565920, `14c56c1`, 2026-12-06): **success**, 613 passed and 1 skipped (614 tests), 97.46% coverage. Local run on `main` at `14c56c1`: 614 passed. Local run on `fix/w7-01-dashboard-polish`: 632 passed, 97.47% coverage (two of these tests need local data and skip in CI).
 
 ## Dataset Provenance (LA/LB San Pedro Bay, NOAA 2025-01-01)
 - **Raw extract (`data/raw/sample_lalb_20250101.csv`):** Verified SHA-256 `42e4f766feb98b20e98124685137bcc2be16a20c06dda46e33f415f0b281eac8` (143,156 rows).
@@ -71,7 +72,14 @@
 - **W6-01 (PR #22 `c32d5e9`, merged):** `aegismar.api` (`src/aegismar/api/main.py`, new `fastapi` and `uvicorn` dependencies; `httpx` in `dev` for `TestClient`): stateless GET-only service over `AegisMarDuckDB` with `/health`, `/api/v1/clusters`, `/api/v1/anchorages` (only `primary_zone_totals` zones are additive) and `/api/v1/anomalies` (empty collection when no export is loaded, `503` when a configured export fails validation), plus `aegismar serve` (default `127.0.0.1:8000`). Tests: `tests/unit/test_api.py`.
 
 ## Week 7 Progress (Track A)
-- **W7-01 (branch `feat/clu-w7-01-map-dashboard`, pending PR review):** zero-build-step map dashboard in `src/aegismar/ui/` (vanilla HTML/CSS/JS; Leaflet 1.9.4 vendored with its BSD-2-Clause licence, no CDN) served at `/` by `aegismar serve` (`--no-ui` turns it off; static assets under `/ui`, GET only). Layer toggles, filters, feature inspection with anomaly factor breakdowns, and caveats for `flag_only_not_additive` zones, unconfirmed informal candidates and the `vessel_anomaly_v1` layer (including a "no export loaded" notice). `/health` and `/api/v1/*` are unchanged. Tests: `tests/unit/test_ui.py`. Not yet measured: 100k+ point rendering on real v1.1 outputs (W7-02). Not implemented: vessel-track layer (no API endpoint). Known follow-up: the dashboard's anomaly caveat text still calls the contract provisional and awaiting ADR-010 sign-off, which PR #25 completed.
+- **W7-01 (PR #26 `14c56c1`, merged 2026-12-06):** zero-build-step map dashboard in `src/aegismar/ui/` (vanilla HTML/CSS/JS; Leaflet 1.9.4 vendored with its BSD-2-Clause licence, no CDN; `.gitattributes` keeps the vendored files byte-for-byte so the pinned hashes hold on every OS) served at `/` by `aegismar serve` (`--no-ui` turns it off; static assets under `/ui`, GET only). Layer toggles, filters, feature inspection with anomaly factor breakdowns, and caveats for `flag_only_not_additive` zones, unconfirmed informal candidates and the `vessel_anomaly_v1` layer (including a "no export loaded" notice). `/health` and `/api/v1/*` are unchanged. Tests: `tests/unit/test_ui.py`.
+- **W7-01 polish (branch `fix/w7-01-dashboard-polish`, pending PR review):**
+  - Basemap: OpenStreetMap tiles were blocked (`403 Access blocked`) because the page sends `Referrer-Policy: no-referrer` and the OSM tile usage policy requires a Referer. Tiles now send the origin only (`strict-origin-when-cross-origin`); the page and API requests still send none. A basemap selector adds "None (offline)", and the map switches to it by itself after repeated tile errors, with the reason shown.
+  - Data layers draw on their own canvas in a dedicated pane above the tiles, with fixed zoom limits, resize sync and a "Zoom to data" button. The reported "no data without the basemap" could not be reproduced (headless Chrome rendered all layers with the basemap on, off and blocked), so these changes make rendering independent of the basemap rather than fix a confirmed bug.
+  - Anomaly copy reflects the agreed contract (ECDF scores, not probabilities; stationary-heavy incidents; development-day and synthetic-only caveats). Anomalies are coloured and filterable by `motion_state` (client-side).
+  - Dark/light theme toggle (saved in `localStorage`, follows `prefers-color-scheme` until chosen; applied before first paint by the same-origin `ui/theme.js`, since the CSP forbids inline scripts) and a subtle animated maritime background (contours and current lines) on the outer chrome only, never over the map; animations stop under `prefers-reduced-motion`. Narrow viewports now scroll the page instead of squeezing the sidebar.
+  - `/favicon.ico` is served instead of a 404. A local-only test checks the real W2-01 / W4-02 artifacts serve finite `[lon, lat]` coordinates inside San Pedro Bay.
+- **Remaining:** 100k+ point rendering on real v1.1 outputs and the anomaly layer on the real 2025-01-01 export (W7-02). Not implemented: vessel-track layer (no API endpoint).
 
 ## Track B Completion Summary (2026-12-05)
 - **ML-05 evaluation (PR #12):** single final test-day evaluation run 2026-12-04 at `f614fc3`: H-ML1 supported, H-ML2 not established. Never re-run (ML-03 §3.4). Datasets and hashes: `evidence-register.md` §2.2.
@@ -80,5 +88,5 @@
 - **ML-01 (`9082679`):** literature review, 25 references.
 
 ## Active Next Gate
-1. **Track A — Week 7:** review and merge `W7-01`, then `W7-02` end-to-end pipeline integration and verification (raw AIS CSV → Parquet → clustering → stay-points → DuckDB → API → dashboard), including the dashboard rendering check on real v1.1 outputs and the anomaly layer on the 2025-01-01 export (`aegismar serve --anomalies <export>`; scores are relative indices, not probabilities). Dashboard follow-ups: update the anomaly caveat text now that the contract is agreed; filtering or styling by `motion_state` is not implemented yet.
+1. **Track A — Week 7:** review and merge `fix/w7-01-dashboard-polish`, then `W7-02` end-to-end pipeline integration and verification (raw AIS CSV → Parquet → clustering → stay-points → DuckDB → API → dashboard), including the dashboard rendering check on real v1.1 outputs and the anomaly layer on the 2025-01-01 export (`aegismar serve --anomalies <export>`; scores are relative indices, not probabilities).
 2. **Track B:** all planned milestones are complete. Any further work (new export days, contract changes) needs agreement under ADR-010.

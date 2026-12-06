@@ -69,8 +69,11 @@ FEATURE_LAYER_INFORMAL: Final[str] = "candidate_informal_zone"
 
 UI_DIR: Final[Path] = Path(__file__).resolve().parent.parent / "ui"
 UI_MOUNT: Final[str] = "/ui"
+UI_FAVICON: Final[str] = "favicon.svg"
 # The dashboard loads only same-origin scripts, styles and data. Images may also come from the
 # optional OpenStreetMap basemap; the analytical layers render without it (offline use).
+# The page sends no Referer; only the basemap tiles opt in to sending the origin, because the
+# OpenStreetMap tile usage policy blocks tile requests without one (HTTP 403).
 UI_CONTENT_SECURITY_POLICY: Final[str] = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; "
@@ -264,6 +267,13 @@ def _mount_ui(app: FastAPI) -> None:
     def dashboard() -> FileResponse:
         """The W7-01 map dashboard (static HTML; data comes from the GET API)."""
         return FileResponse(index, media_type="text/html", headers=headers)
+
+    # Browsers request /favicon.ico regardless of the <link rel="icon">; answer with the
+    # dashboard icon instead of a noisy 404.
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> FileResponse:
+        """The dashboard icon (SVG)."""
+        return FileResponse(UI_DIR / UI_FAVICON, media_type="image/svg+xml")
 
     # StaticFiles answers GET/HEAD only (other methods get 405) and rejects paths outside UI_DIR.
     app.mount(UI_MOUNT, StaticFiles(directory=UI_DIR), name="ui")

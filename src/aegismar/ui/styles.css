@@ -1,18 +1,64 @@
 /* AegisMar map dashboard (W7-01): plain CSS, no build step. */
-:root {
-  --bg: #f5f6f8;
+
+/* ------------------------------------------------------------------ themes
+ * Light is the default; theme.js sets <html data-theme="light|dark"> before first paint.
+ * Layer colours (clusters, anchorages, anomalies) are identical in both themes so the map
+ * reads the same; only the outer chrome changes.
+ */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef2f6;
   --panel: #ffffff;
-  --text: #1d2330;
-  --muted: #5f6878;
-  --border: #d8dce3;
+  --text: #1a2230;
+  --muted: #566173;
+  --border: #d3d9e2;
+  --topbar: rgba(255, 255, 255, 0.92);
+  --accent: #1f5f9e;
+  --ok: #276749;
+  --warn: #975a16;
+  --bad: #c53030;
+  --caveat-bg: #fff8e6;
+  --caveat-border: #e6c66e;
+  --track: #e3e8ef;
+  --shadow: 0 1px 2px rgba(16, 32, 56, 0.06), 0 4px 14px rgba(16, 32, 56, 0.05);
+  /* Outer maritime background (contours, currents, soft shapes). */
+  --sea-1: #e6eef6;
+  --sea-2: #dbe6f1;
+  --contour: rgba(31, 95, 158, 0.09);
+  --current: rgba(31, 95, 158, 0.12);
+  --glow: rgba(56, 161, 184, 0.16);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d151f;
+  --panel: #152130;
+  --text: #e4ebf3;
+  --muted: #9fb0c2;
+  --border: #2a3a4d;
+  --topbar: rgba(16, 26, 38, 0.92);
+  --accent: #7cb7ee;
+  --ok: #68d391;
+  --warn: #f6c56b;
+  --bad: #fc8181;
+  --caveat-bg: #2f2814;
+  --caveat-border: #7a6224;
+  --track: #233245;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
+  --sea-1: #0b1520;
+  --sea-2: #0f1f2e;
+  --contour: rgba(124, 183, 238, 0.08);
+  --current: rgba(124, 183, 238, 0.11);
+  --glow: rgba(56, 178, 172, 0.12);
+}
+
+:root {
   --cluster: #2b6cb0;
   --designated: #2f855a;
   --flag-only: #dd6b20;
   --informal: #805ad5;
   --anomaly: #c53030;
-  --ok: #2f855a;
-  --warn: #b7791f;
-  --bad: #c53030;
 }
 
 * { box-sizing: border-box; }
@@ -25,27 +71,98 @@ html, body {
   background: var(--bg);
 }
 
-body { display: flex; flex-direction: column; }
+body {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate; /* the decorative layers below stay behind every UI element */
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
 
+/* ------------------------------------------------------------------ outer background
+ * Decorative only: fixed layers behind the layout (z-index -1, pointer-events none). The map
+ * has its own opaque cell, so nothing here ever covers the map or its data layers.
+ */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: -12%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Bathymetric contours: two offset ring fields plus soft "shoal" glows. */
+body::before {
+  background:
+    radial-gradient(38% 30% at 14% 18%, var(--glow), transparent 70%),
+    radial-gradient(30% 26% at 88% 84%, var(--glow), transparent 70%),
+    repeating-radial-gradient(circle at 12% 20%, transparent 0 34px, var(--contour) 34px 35px),
+    repeating-radial-gradient(circle at 90% 82%, transparent 0 46px, var(--contour) 46px 47px),
+    linear-gradient(160deg, var(--sea-1), var(--sea-2));
+  animation: aegismar-tide 90s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Current lines: a tileable wave pattern tinted through a mask, so it follows the theme. */
+body::after {
+  background: var(--current);
+  -webkit-mask: url("/ui/bg-currents.svg") 0 0 / 480px 240px repeat;
+  mask: url("/ui/bg-currents.svg") 0 0 / 480px 240px repeat;
+  opacity: 0.9;
+  animation: aegismar-current 70s linear infinite;
+  will-change: transform;
+}
+
+@keyframes aegismar-tide {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-2.5%, 1.5%, 0) scale(1.04); }
+}
+
+@keyframes aegismar-current {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-480px, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after { animation: none; }
+  body,
+  .panel,
+  .topbar,
+  .button { transition: none; }
+}
+
+/* ------------------------------------------------------------------ chrome */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.5rem 1rem;
-  background: var(--panel);
+  background: var(--topbar);
   border-bottom: 1px solid var(--border);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.topbar h1 { margin: 0; font-size: 1.15rem; }
+.topbar h1 { margin: 0; font-size: 1.15rem; white-space: nowrap; }
 .subtitle { font-weight: 400; color: var(--muted); font-size: 0.9rem; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
 
 .health {
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
   font-size: 0.85rem;
   border: 1px solid var(--border);
-  max-width: 60%;
+  background: var(--panel);
+  max-width: 60vw;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -62,25 +179,49 @@ body { display: flex; flex-direction: column; }
   min-height: 0;
 }
 
+/* Side columns are transparent so the maritime background shows between the panels. */
 .sidebar, .details {
   overflow-y: auto;
   padding: 0.75rem;
-  background: var(--bg);
+  background: transparent;
 }
 .sidebar { border-right: 1px solid var(--border); }
 .details { border-left: 1px solid var(--border); }
 
-.map { min-height: 300px; }
+/* The map cell is opaque and above the decorative layers. */
+.map { min-height: 300px; position: relative; z-index: 0; background: #dde3ea; }
+/* Plain sea-tone background when no basemap is shown (offline or blocked tiles). Same in both
+   themes so the data layer colours keep their contrast. */
+.map.no-basemap { background: #dfe8ef; }
 
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 0.6rem 0.75rem;
   margin-bottom: 0.75rem;
+  box-shadow: var(--shadow);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.details > h2 {
+  display: inline-block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+#details {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  box-shadow: var(--shadow);
 }
 
 h2 { font-size: 0.95rem; margin: 0 0 0.5rem; }
+
+code { font-size: 0.92em; }
 
 .layer-list { list-style: none; margin: 0; padding: 0; }
 .layer-list li { display: flex; flex-direction: column; margin-bottom: 0.45rem; }
@@ -95,16 +236,80 @@ h2 { font-size: 0.95rem; margin: 0 0 0.5rem; }
   vertical-align: -2px;
   border: 2px solid transparent;
 }
-.swatch-cluster { background: var(--cluster); opacity: 0.7; }
-.swatch-designated { background: var(--designated); opacity: 0.7; }
+.swatch-cluster { background: var(--cluster); opacity: 0.75; }
+.swatch-designated { background: var(--designated); opacity: 0.75; }
 .swatch-informal { border: 2px dashed var(--informal); }
 .swatch-anomaly { background: var(--anomaly); }
 .swatch-flag-only { border: 2px dashed var(--flag-only); }
+/* motion_state colours: keep in sync with MOTION_COLORS in app.js. */
+.swatch-moving { background: #c53030; }
+.swatch-mixed { background: #d69e2e; }
+.swatch-stationary { background: #718096; }
+.swatch-unknown { background: #4a5568; }
 
 .legend { font-size: 0.8rem; color: var(--muted); margin: 0.4rem 0 0; }
 
 .field { display: block; margin-bottom: 0.6rem; font-size: 0.85rem; }
 .field select, .field input[type="range"] { display: block; width: 100%; margin-top: 0.25rem; }
+.field select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.15rem 0.3rem;
+}
+input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
+
+.basemap-status { display: block; margin: -0.3rem 0 0.5rem; }
+
+.button {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.button:hover { border-color: var(--muted); }
+.button:focus-visible,
+.field select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Theme toggle: icon is pure CSS (sun in dark mode = "go light", moon in light mode). */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: none;
+}
+.theme-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: var(--text);
+  /* crescent: a disc with an offset bite */
+  box-shadow: none;
+  -webkit-mask: radial-gradient(circle at 72% 30%, transparent 0 38%, #000 40%);
+  mask: radial-gradient(circle at 72% 30%, transparent 0 38%, #000 40%);
+}
+:root[data-theme="dark"] .theme-icon {
+  background: #f6c56b;
+  -webkit-mask: none;
+  mask: none;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px #f6c56b;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: 0 0.12rem;
+}
 
 .totals { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.6rem; margin: 0; font-size: 0.85rem; }
 .totals dt { color: var(--muted); }
@@ -120,8 +325,8 @@ h2 { font-size: 0.95rem; margin: 0 0 0.5rem; }
 .detail-kind { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.5rem; }
 .detail-caveat {
   font-size: 0.8rem;
-  background: #fff8e6;
-  border: 1px solid #f0d58c;
+  background: var(--caveat-bg);
+  border: 1px solid var(--caveat-border);
   border-radius: 4px;
   padding: 0.35rem 0.5rem;
   margin-bottom: 0.6rem;
@@ -140,12 +345,22 @@ h2 { font-size: 0.95rem; margin: 0 0 0.5rem; }
 
 .factors { margin: 0.25rem 0 0.75rem; }
 .factor { display: grid; grid-template-columns: 9.5rem 1fr 2.8rem; gap: 0.4rem; align-items: center; font-size: 0.78rem; margin-bottom: 0.2rem; }
-.factor-bar { height: 0.6rem; background: #edf0f4; border-radius: 3px; overflow: hidden; }
+.factor-bar { height: 0.6rem; background: var(--track); border-radius: 3px; overflow: hidden; }
 .factor-fill { display: block; height: 100%; background: var(--anomaly); }
 .factor.primary .factor-name { font-weight: 700; }
 .factor-value { text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1000px) {
-  .layout { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto; }
-  .sidebar, .details { border: none; }
+  /* Single column: the page scrolls (sidebar, map, details) instead of squeezing the sidebar. */
+  html, body { height: auto; min-height: 100%; }
+  .layout { flex: none; grid-template-columns: 1fr; grid-template-rows: auto 60vh auto; }
+  .sidebar, .details { border: none; overflow: visible; }
+  .subtitle { display: none; }
+  .health { max-width: 45vw; }
+}
+
+@media (max-width: 560px) {
+  .topbar { padding: 0.4rem 0.6rem; }
+  #theme-label { display: none; } /* icon-only; the button keeps its aria-label */
+  body::after { opacity: 0.6; }
 }

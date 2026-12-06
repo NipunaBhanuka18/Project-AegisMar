@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.10 (2026-12-05: W7-01 dashboard implemented, pending PR review; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
+**Document Version:** 2.11 (2026-12-06: W7-01 merged (PR #26), dashboard polish pending PR review; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -33,7 +33,7 @@
 | **W4-02** | Week 4 | Anchorage Dwell Metrics & Utilization Analytics | 10 h | **Completed** | W4-01 |
 | **W5-01** | Week 5 | DuckDB In-Process Analytics & Contract Integration | 15 h | **Completed** | W3-02, W4-02 |
 | **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | **Completed** | W5-01 |
-| **W7-01** | Week 7 | Interactive Geospatial Web Map Dashboard | 15 h | **Completed** (pending PR review) | W6-01 |
+| **W7-01** | Week 7 | Interactive Geospatial Web Map Dashboard | 15 h | **Completed** (PR #26) | W6-01 |
 | **W7-02** | Week 7 | End-to-End Pipeline Integration & Verification | 10 h | Planned | W7-01 |
 | **W8-01** | Week 8 | Automated Benchmark Execution (10k, 50k, 100k) | 15 h | Planned | W7-02 |
 | **W8-02** | Week 8 | Reproducibility Package, Final Audit & Thesis Report | 10 h | Planned | W8-01 |
@@ -46,7 +46,7 @@
 
 > **W6-01 (Track A) complete — 2026-12-05.** The read-only FastAPI service and `aegismar serve` are implemented over the W5-01 store. Next gate: W7-01 (interactive geospatial web map dashboard).
 
-> **W7-01 (Track A) implemented — 2026-12-05 (branch `feat/clu-w7-01-map-dashboard`, pending PR review).** The zero-build-step map dashboard is served by `aegismar serve` at `/`. Next gate: W7-02 (end-to-end pipeline integration and verification).
+> **W7-01 (Track A) complete — 2026-12-05 (merged in PR #26 `14c56c1` on 2026-12-06; basemap and rendering polish on `fix/w7-01-dashboard-polish`, pending PR review).** The zero-build-step map dashboard is served by `aegismar serve` at `/`. Next gate: W7-02 (end-to-end pipeline integration and verification).
 
 ---
 
@@ -357,15 +357,15 @@
 ### Milestone W7-01: Interactive Geospatial Web Map Dashboard
 - **Goal:** Build the browser-based map interface for geospatial layer inspection and anomaly triage.
 - **Estimated Hours:** 15 Hours
-- **Status:** **Completed** (2026-12-05; branch `feat/clu-w7-01-map-dashboard`, pending PR review)
+- **Status:** **Completed** (2026-12-05; merged in PR #26 `14c56c1` on 2026-12-06)
 - **Dependencies:** W6-01
 - **Delivered:**
   - [`src/aegismar/ui/`](../../src/aegismar/ui/): zero-build-step dashboard (`index.html`, `app.js`, `styles.css`; vanilla JS, no npm or bundler) with Leaflet 1.9.4 vendored under `ui/vendor/leaflet/` (BSD-2-Clause `LICENSE` included; npm tarball SHA-512 checked against the registry, file SHA-256 pinned in tests), so it works without a CDN. The OpenStreetMap basemap is optional and is the only remote request
-  - Reads `/health`, `/api/v1/clusters`, `/api/v1/anchorages` and `/api/v1/anomalies` with GET only; layer toggles for clusters, designated anchorages, candidate informal waiting zones, anomalies and the basemap; cluster footprint (hull/centroid) and minimum anomaly score filters; anchorage totals that add `primary_zone_totals` zones only
+  - Reads `/health`, `/api/v1/clusters`, `/api/v1/anchorages` and `/api/v1/anomalies` with GET only; layer toggles for clusters, designated anchorages, candidate informal waiting zones, anomalies; basemap selector (OpenStreetMap or none, with automatic fallback to none after repeated tile errors) and a "zoom to data" control; cluster footprint (hull/centroid), minimum anomaly score and anomaly `motion_state` filters; anchorage totals that add `primary_zone_totals` zones only
   - Feature inspection side panel with all properties, per-feature caveats and a factor-contribution breakdown for anomaly incidents (primary factor highlighted). Properties are rendered as text, never as HTML
-  - Caveats for `flag_only_not_additive` zones (dashed outline, never summed), unconfirmed `CANDIDATE_INFORMAL_WAITING_ZONE` candidates, and the provisional `vessel_anomaly_v1` contract (including an explicit "no export loaded" notice); unavailable layers show the API's `503` reason
+  - Caveats for `flag_only_not_additive` zones (dashed outline, never summed), unconfirmed `CANDIDATE_INFORMAL_WAITING_ZONE` candidates, and the agreed `vessel_anomaly_v1` contract (ECDF scores, not probabilities; mostly stationary incidents; development-day demo data; an explicit "no export loaded" notice); unavailable layers show the API's `503` reason
   - [`src/aegismar/api/main.py`](../../src/aegismar/api/main.py): `create_app(ui=True)` serves `GET /` (index with a same-origin Content-Security-Policy) and read-only static assets under `/ui`; `/health` and `/api/v1/*` are unchanged. `aegismar serve --no-ui` serves the API only
-  - [`tests/unit/test_ui.py`](../../tests/unit/test_ui.py): asset serving, security headers, no external scripts, pinned Leaflet, `405` on write methods, no path traversal, identical API payloads with and without the UI, and CLI wiring
+  - [`tests/unit/test_ui.py`](../../tests/unit/test_ui.py): asset serving, security headers, no external scripts, pinned Leaflet, `405` on write methods, no path traversal, identical API payloads with and without the UI, CLI wiring, basemap referrer and fallback, contract copy, `motion_state` values, and (local only) real-artifact coordinates
 - **Acceptance Checks:**
   - [x] Layer toggles, feature inspection and factor decompositions for anomaly incidents (checked in a headless browser against a live `aegismar serve` on synthetic data)
   - [ ] Map renders 100k+ points smoothly: not yet measured. The dashboard draws one hull or centroid per cluster (not raw points) with Leaflet's canvas renderer; to be measured on real v1.1 outputs in W7-02

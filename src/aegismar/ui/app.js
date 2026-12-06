@@ -4,7 +4,8 @@
  * Plain browser JavaScript with no build step. It reads the W6-01 read-only API
  * (/health, /api/v1/clusters, /api/v1/anchorages, /api/v1/anomalies) with GET
  * requests only and never writes anything. Every feature property is rendered with
- * textContent (never innerHTML), because values come from data files.
+ * textContent (never innerHTML), because values come from data files. The basemap
+ * is optional: the analytical layers render without it (offline or blocked tiles).
  */
 "use strict";
 
@@ -18,6 +19,14 @@
   const METRICS_PRIMARY = "primary_zone_totals";
   const METRICS_FLAG_ONLY = "flag_only_not_additive";
   const DEFAULT_VIEW = { center: [33.72, -118.23], zoom: 11 }; // San Pedro Bay
+  const DATA_PANE = "aegismar-data";
+  // Optional online basemap. tile.openstreetmap.org requires a Referer (tile usage policy) and
+  // answers "403 Access blocked" without one; the page itself sends no referrer, so the tiles
+  // opt in to sending the origin only (never the path or query).
+  const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const TILE_REFERRER_POLICY = "strict-origin-when-cross-origin";
+  const TILE_FAILURE_LIMIT = 4; // failed tiles before an unused basemap is switched off
+  const MOTION_STATES = ["moving", "mixed", "stationary", "unknown"];
   const COLORS = {
     cluster: "#2b6cb0",
     designated: "#2f855a",
@@ -25,6 +34,13 @@
     informal: "#805ad5",
     anomaly: "#c53030",
     selected: "#111827",
+  };
+  // Anomaly colour by motion_state: most incidents are stationary (often jitter at berth/anchor).
+  const MOTION_COLORS = {
+    moving: "#c53030",
+    mixed: "#d69e2e",
+    stationary: "#718096",
+    unknown: "#4a5568",
   };
 
   // ------------------------------------------------------------------ helpers
@@ -93,13 +109,117 @@
     node.classList.toggle("error", Boolean(isError));
   }
 
+  // ------------------------------------------------------------------ theme
+  // theme.js (in <head>) applies the saved or system theme before first paint; this wires the
+  // toggle. Only "light"/"dark" are stored. Until the user picks one, the system setting is
+  // followed live.
+  const THEME_KEY = "aegismar-theme";
+  const THEMES = ["light", "dark"];
+
+  function storedTheme() {
+    try {
+      const value = window.localStorage.getItem(THEME_KEY);
+      return THEMES.indexOf(value) >= 0 ? value : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function systemThemeQuery() {
+    return window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    const next = theme === "dark" ? "light" : "dark";
+    const button = $("theme-toggle");
+    const label = "Switch to " + next + " mode";
+    button.setAttribute("aria-pressed", String(theme === "dark"));
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    $("theme-label").textContent = next === "dark" ? "Dark" : "Light";
+  }
+
+  function currentTheme() {
+    const value = document.documentElement.getAttribute("data-theme");
+    return THEMES.indexOf(value) >= 0 ? value : "light";
+  }
+
+  applyTheme(currentTheme());
+  $("theme-toggle").addEventListener("click", function () {
+    const theme = currentTheme() === "dark" ? "light" : "dark";
+    try {
+      window.localStorage.setItem(THEME_KEY, theme);
+    } catch (_) {
+      // Storage unavailable: the choice still applies for this page view.
+    }
+    applyTheme(theme);
+  });
+  const systemQuery = systemThemeQuery();
+  if (systemQuery && systemQuery.addEventListener) {
+    systemQuery.addEventListener("change", function (event) {
+      if (!storedTheme()) applyTheme(event.matches ? "dark" : "light");
+    });
+  }
+
   // ------------------------------------------------------------------ map
-  const map = L.map("map", { preferCanvas: true }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
-  // Optional online basemap; the analytical layers render without it (offline use).
-  const basemap = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  // Fixed zoom limits so the view never depends on whether a basemap is loaded.
+  const map = L.map("map", { minZoom: 3, maxZoom: 18 }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
+  // The analytical layers draw on their own canvas in a dedicated pane above any tiles, so they
+  // render identically with the basemap on, off, blocked or offline.
+  map.createPane(DATA_PANE).style.zIndex = "450";
+  const dataRenderer = L.canvas({ pane: DATA_PANE, padding: 0.5 });
+  // Keep Leaflet's size in sync with the CSS grid (window resize, responsive breakpoint).
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(function () {
+      map.invalidateSize();
+    }).observe($("map"));
+  }
+
+  const basemap = L.tileLayer(OSM_TILES, {
     maxZoom: 19,
+    referrerPolicy: TILE_REFERRER_POLICY,
     attribution: "&copy; OpenStreetMap contributors",
-  }).addTo(map);
+  });
+  const tileStats = { loaded: 0, failed: 0 };
+
+  function setBasemapStatus(text, isError) {
+    const node = $("basemap-status");
+    node.textContent = text;
+    node.classList.toggle("error", Boolean(isError));
+  }
+
+  function setBasemap(choice) {
+    $("basemap-select").value = choice;
+    const online = choice === "osm";
+    if (online && !map.hasLayer(basemap)) {
+      tileStats.loaded = 0;
+      tileStats.failed = 0;
+      basemap.addTo(map);
+      setBasemapStatus("loading OpenStreetMap tiles…");
+    } else if (!online && map.hasLayer(basemap)) {
+      map.removeLayer(basemap);
+    }
+    $("map").classList.toggle("no-basemap", !online);
+    if (!online) setBasemapStatus("no basemap (offline); data layers are unaffected");
+  }
+
+  basemap.on("tileload", function () {
+    tileStats.loaded += 1;
+    if (tileStats.loaded === 1) setBasemapStatus("OpenStreetMap tiles loaded");
+  });
+  basemap.on("tileerror", function () {
+    tileStats.failed += 1;
+    if (tileStats.loaded === 0 && tileStats.failed >= TILE_FAILURE_LIMIT) {
+      // Blocked (for example HTTP 403) or offline: fall back to the plain background.
+      setBasemap("none");
+      setBasemapStatus(
+        "OpenStreetMap tiles failed to load (" + tileStats.failed + " errors: blocked or offline). " +
+          "Switched to no basemap; data layers are unaffected.",
+        true
+      );
+    }
+  });
 
   const layers = {
     clusters: L.layerGroup().addTo(map),
@@ -108,6 +228,7 @@
     anomalies: L.layerGroup().addTo(map),
   };
   let selected = null; // { layer, geo } of the highlighted feature
+  let anomalyFeatures = []; // last served anomaly features, filtered client-side by motion_state
 
   function clusterStyle() {
     return { color: COLORS.cluster, weight: 1.5, fillColor: COLORS.cluster, fillOpacity: 0.3 };
@@ -124,14 +245,20 @@
     return { color: COLORS.informal, weight: 2, dashArray: "4 4", fillColor: COLORS.informal, fillOpacity: 0.15 };
   }
 
+  function motionStateOf(feature) {
+    const state = feature.properties && feature.properties.motion_state;
+    return MOTION_STATES.indexOf(state) >= 0 ? state : "unknown";
+  }
+
   function anomalyStyle(feature) {
     const score = Number(feature.properties.anomaly_score) || 0;
-    return { color: COLORS.anomaly, weight: 2 + 4 * score, opacity: 0.85, fillOpacity: 0.6 };
+    const color = MOTION_COLORS[motionStateOf(feature)];
+    return { color: color, fillColor: color, weight: 2 + 4 * score, opacity: 0.85, fillOpacity: 0.6 };
   }
 
   function pointToLayer(styleFn) {
     return function (feature, latlng) {
-      return L.circleMarker(latlng, Object.assign({ radius: 6 }, styleFn(feature)));
+      return L.circleMarker(latlng, Object.assign({ radius: 6, renderer: dataRenderer, pane: DATA_PANE }, styleFn(feature)));
     };
   }
 
@@ -148,6 +275,8 @@
     const geo = L.geoJSON(
       { type: "FeatureCollection", features: features },
       {
+        pane: DATA_PANE,
+        renderer: dataRenderer,
         style: styleFn,
         pointToLayer: pointToLayer(styleFn),
         onEachFeature: function (feature, layer) {
@@ -162,8 +291,10 @@
   }
 
   function fitToData() {
+    map.invalidateSize();
     const bounds = L.latLngBounds([]);
     for (const group of Object.values(layers)) {
+      if (!map.hasLayer(group)) continue;
       group.eachLayer(function (geo) {
         if (geo.getBounds) {
           const b = geo.getBounds();
@@ -172,6 +303,7 @@
       });
     }
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20], maxZoom: 14 });
+    else map.setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
   }
 
   // ------------------------------------------------------------------ details
@@ -191,7 +323,14 @@
       return "Unconfirmed candidate (CANDIDATE_INFORMAL_WAITING_ZONE). It may be a marina, mooring or a gap in berth coverage.";
     }
     if (kind === "anomaly") {
-      return "Provisional contract (ADR-010). anomaly_score is a relative, non-probabilistic index.";
+      let text =
+        "vessel_anomaly_v1 (contract agreed under ADR-010). anomaly_score and every *_score are ECDF " +
+        "percentiles against clean DEV-train windows of the same motion state: a relative index, not a " +
+        "probability of an anomaly.";
+      if (motionStateOf(feature) === "stationary") {
+        text += " Stationary incident: often position/speed jitter at berth or anchor (not verified).";
+      }
+      return text;
     }
     return null;
   }
@@ -381,16 +520,43 @@
       return;
     }
     const doc = result.body;
-    addCollection(layers.anomalies, doc.features, anomalyStyle, "anomaly");
+    anomalyFeatures = doc.features;
     const available = Boolean(doc.metadata && doc.metadata.anomaly_layer_available);
     if (!available) {
+      renderAnomalies();
       setStatus("anomalies", "no vessel_anomaly_v1 export loaded (empty layer)");
       caveat.textContent = "No vessel_anomaly_v1 export is loaded, so the anomaly layer is empty. This does not mean there are no anomalies.";
       caveat.classList.remove("hidden");
     } else {
-      setStatus("anomalies", doc.features.length.toLocaleString() + " incidents" + (minScore > 0 ? " (score ≥ " + minScore.toFixed(2) + ")" : ""));
+      renderAnomalies();
       caveat.classList.add("hidden");
     }
+  }
+
+  // motion_state is filtered client-side; the API filters only by min_score and mmsi.
+  function renderAnomalies() {
+    const motion = $("motion-state").value;
+    const minScore = Number($("min-score").value);
+    const shown = anomalyFeatures.filter(function (f) {
+      return motion === "all" || motionStateOf(f) === motion;
+    });
+    addCollection(layers.anomalies, shown, anomalyStyle, "anomaly");
+    if (!anomalyFeatures.length) return;
+    const counts = {};
+    for (const f of anomalyFeatures) {
+      const state = motionStateOf(f);
+      counts[state] = (counts[state] || 0) + 1;
+    }
+    const breakdown = MOTION_STATES.filter(function (s) {
+      return counts[s];
+    })
+      .map(function (s) {
+        return s + " " + counts[s].toLocaleString();
+      })
+      .join(", ");
+    let text = shown.length.toLocaleString() + " of " + anomalyFeatures.length.toLocaleString() + " incidents shown";
+    if (minScore > 0) text += " (score ≥ " + minScore.toFixed(2) + ")";
+    setStatus("anomalies", text + " · " + breakdown);
   }
 
   // ------------------------------------------------------------------ controls
@@ -405,9 +571,13 @@
   bindToggle("toggle-designated", layers.designated);
   bindToggle("toggle-informal", layers.informal);
   bindToggle("toggle-anomalies", layers.anomalies);
-  bindToggle("toggle-basemap", basemap);
 
+  $("basemap-select").addEventListener("change", function (event) {
+    setBasemap(event.target.value);
+  });
+  $("fit-data").addEventListener("click", fitToData);
   $("cluster-geometry").addEventListener("change", loadClusters);
+  $("motion-state").addEventListener("change", renderAnomalies);
 
   let scoreTimer = null;
   $("min-score").addEventListener("input", function (event) {
@@ -416,5 +586,6 @@
     scoreTimer = setTimeout(loadAnomalies, 250);
   });
 
+  setBasemap($("basemap-select").value);
   Promise.all([loadHealth(), loadClusters(), loadAnchorages(), loadAnomalies()]).then(fitToData);
 })();
