@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.5 (2026-12-05: W7-01 map dashboard implemented; `vessel_anomaly_v1` export implemented and contract agreed; W6-01 read-only API implemented)  
+**Document Version:** 2.6 (2026-12-06: W7-01 dashboard merged (PR #26), basemap/rendering polish; 2026-12-05: W7-01 map dashboard implemented; `vessel_anomaly_v1` export implemented and contract agreed; W6-01 read-only API implemented)  
 **Status:** Collaborative Architecture Baseline  
 **Architectural Style:** Python-First Modular Monolith with Parallel Research Tracks  
 **Research Tracks & Ownership:**  
@@ -157,12 +157,12 @@ flowchart TD
     - `GET /health`: service status, version, read-only flag, loaded layers, anomaly availability and per-layer load errors (always `200`; `status` is `degraded` when a layer failed to load).
     - `GET /api/v1/clusters`: noise-free cluster FeatureCollection (`geometry=hull|centroid`).
     - `GET /api/v1/anchorages`: designated anchorages plus candidate informal zones (`include_informal`, `zone_group`); totals add `primary_zone_totals` zones only, `flag_only_not_additive` zones are reported but never summed.
-    - `GET /api/v1/anomalies`: `vessel_anomaly_v1` incidents (`min_score`, `mmsi`); a valid empty collection when no export is loaded, `503` when a configured export fails contract validation (contract provisional until ADR-010 sign-off).
+    - `GET /api/v1/anomalies`: `vessel_anomaly_v1` incidents (`min_score`, `mmsi`); a valid empty collection when no export is loaded, `503` when a configured export fails contract validation (contract agreed under ADR-010 on 2026-12-05).
   - Return `503` when a layer an endpoint needs is not loaded, instead of serving partial data.
   - Host a zero-build-step browser UI (`src/aegismar/ui/`: vanilla HTML/CSS/JS, no npm or bundler) with Leaflet 1.9.4 vendored in the package, so the dashboard works without a CDN:
     - `create_app(ui=True)` (the default) serves `GET /` (the dashboard, with a same-origin Content-Security-Policy) and read-only static assets under `/ui` (GET/HEAD only; no paths outside `src/aegismar/ui/`). `aegismar serve --no-ui` turns it off. `/health` and `/api/v1/*` are identical with and without the UI.
-    - The dashboard reads the four GET endpoints only and holds no server-side state. It provides layer toggles (clusters, designated anchorages, candidate informal waiting zones, anomalies, optional OpenStreetMap basemap), cluster-footprint and minimum-score filters, a feature inspection panel with a factor-contribution breakdown for anomaly incidents, and caveats for `flag_only_not_additive` zones, unconfirmed informal candidates and the provisional or empty `vessel_anomaly_v1` layer.
-    - Feature properties are rendered as text, never as HTML. The OpenStreetMap basemap is the only remote request; the analytical layers render without it.
+    - The dashboard reads the four GET endpoints only and holds no server-side state. It provides layer toggles (clusters, designated anchorages, candidate informal waiting zones, anomalies, optional OpenStreetMap basemap or none), cluster-footprint, minimum-score and anomaly `motion_state` filters, anomaly colours by `motion_state`, a "zoom to data" control, a feature inspection panel with a factor-contribution breakdown for anomaly incidents, and caveats for `flag_only_not_additive` zones, unconfirmed informal candidates and the `vessel_anomaly_v1` layer (ECDF scores, not probabilities; mostly stationary incidents; development-day demo data; empty-layer notice).
+    - Feature properties are rendered as text, never as HTML. The OpenStreetMap basemap is the only remote request; the analytical layers draw on their own canvas pane above it and render without it. The page sends no Referer; only the tiles send the origin (`strict-origin-when-cross-origin`), because the OSM tile usage policy blocks tile requests without one (HTTP 403). After repeated tile errors the dashboard switches to no basemap and says why. `GET /favicon.ico` serves the dashboard icon.
     - Vessel-track inspection is not implemented: the W6-01 API has no track endpoint.
 
 ---

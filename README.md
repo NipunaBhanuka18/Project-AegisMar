@@ -25,7 +25,7 @@ The platform operates as a collaborative, multi-engine modular monolith structur
 <a id="current-status"></a>
 ## 2. Current Status & Research Tracks
 
-- **Phase**: **Week 7 — Track A `W7-01` map dashboard implemented (2026-12-05, pending PR review); `W6-01` completed 2026-12-05; `W5-01` completed 2026-12-05; Week 4 (`W4-01`, `W4-02`) completed 2026-12-04. Track B ML-01 to ML-05 completed 2026-12-05.**
+- **Phase**: **Week 7 — Track A `W7-01` map dashboard completed (2026-12-05, merged in PR #26 on 2026-12-06); `W6-01` completed 2026-12-05; `W5-01` completed 2026-12-05; Week 4 (`W4-01`, `W4-02`) completed 2026-12-04. Track B ML-01 to ML-05 completed 2026-12-05.**
   - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)). **W4-02** adds `aegismar anchorages`: designated-anchorage dwell metrics by unique MMSI and `CANDIDATE_INFORMAL_WAITING_ZONE` clustering of undesignated stays (unconfirmed candidates; they can be marinas or berth-coverage gaps). **W5-01** adds [`src/aegismar/storage/duckdb_engine.py`](src/aegismar/storage/duckdb_engine.py): in-process DuckDB analytics over the canonical Parquet and the W4-02 / cluster layers, read-only GeoJSON builders, and consumer-side validation of the `vessel_anomaly_v1` contract (agreed with Track B on 2026-12-05). **W6-01** adds the read-only FastAPI service [`src/aegismar/api/main.py`](src/aegismar/api/main.py) (`/health`, `/api/v1/clusters`, `/api/v1/anchorages`, `/api/v1/anomalies`; GET only) and `aegismar serve` (default `127.0.0.1:8000`). **W7-01** adds a zero-build-step map dashboard ([`src/aegismar/ui/`](src/aegismar/ui/), vanilla JS with vendored Leaflet 1.9.4) served at `/` by `aegismar serve`.
   - Track B: **ML-01 to ML-05 completed (2026-12-05).** **ML-05 evaluation** on the held-out test days (PR #12): H-ML1 supported (R1 beats the density-noise baseline B0 by 0.415 F1), H-ML2 not established (Isolation Forest does not beat R1); see [ML-05 results](docs/03-research/ml-05-evaluation-results.md). **ML-05 export** (PR #24): explainable R1 incidents in the [`vessel_anomaly_v1` contract](docs/03-research/vessel-anomaly-v1-contract.md), signed off by both track leads; the 2025-01-01 export (702 incidents, 208 vessels) loads into the W5-01 store and is served by `GET /api/v1/anomalies`. **ML-01** adds the [literature review](docs/03-research/ml-01-literature-review.md) (25 references).
   - Next: W7-02 end-to-end pipeline integration and verification (Track A), including the dashboard's anomaly layer on the 2025-01-01 export (scores are not probabilities). All planned Track B milestones are complete.
@@ -37,7 +37,7 @@ The platform operates as a collaborative, multi-engine modular monolith structur
   - In-process DuckDB analytical storage with validated layers and `vessel_anomaly_v1` consumer validation (W5-01).
   - Read-only FastAPI service serving GeoJSON FeatureCollections from the DuckDB store, launched with `aegismar serve` (W6-01), and the interactive geospatial web map dashboard at `/` (W7-01).
   - Track B trajectory feature extractor (ML-04), the ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline) with the perturbation harness and evaluation runners (PR #12), and the `vessel_anomaly_v1` incident exporter (PR #24).
-  - **614 automated tests, 97.46% coverage** (local run on the W7-01 branch after merging `main` at `6ee95b4`, 2026-12-06; one test needs local AIS data and is skipped in CI), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
+  - **614 automated tests, 97.46% coverage** (`main` at `14c56c1`, PR #26; CI run 47610565920, 2026-12-06: 613 passed, 1 skipped because it needs local AIS data), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
 - **W3-02 result (single host, descriptive)**:
   - H3 matches BallTree exactly at every scale.
   - H3 r8 is slower below 100k, at parity at 100k, and **1.15× faster at full scale** (143,116 rows).
@@ -199,7 +199,7 @@ Independent parallel research track with its own flexible milestone backlog (`ML
 | **W4-02** | Anchorage Basin Dwell & Utilization Analytics | Week 4 | **Completed** (`aegismar anchorages`) |
 | **W5-01** | DuckDB In-Process Analytics & Contract Integration | Week 5 | **Completed** (`aegismar.storage`) |
 | **W6-01** | Read-Only FastAPI Service Implementation | Week 6 | **Completed** (`aegismar.api`) |
-| **W7-01** | Interactive Geospatial Web Map Dashboard | Week 7 | **Completed** (`aegismar.ui`, pending PR review) |
+| **W7-01** | Interactive Geospatial Web Map Dashboard | Week 7 | **Completed** (`aegismar.ui`, PR #26) |
 | **W8-01** | Benchmark Execution, Reproducibility & Research Report | Week 8 | Planned |
 
 ### Track B Milestones (Behavioral ML & Anomaly Detection — Kishakya)

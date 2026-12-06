@@ -71,6 +71,20 @@ body { display: flex; flex-direction: column; }
 .details { border-left: 1px solid var(--border); }
 
 .map { min-height: 300px; }
+/* Plain sea-tone background when no basemap is shown (offline or blocked tiles). */
+.map.no-basemap { background: #dfe8ef; }
+
+.basemap-status { display: block; margin: -0.3rem 0 0.5rem; }
+.button {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.button:hover { border-color: var(--muted); }
 
 .panel {
   background: var(--panel);
@@ -100,6 +114,11 @@ h2 { font-size: 0.95rem; margin: 0 0 0.5rem; }
 .swatch-informal { border: 2px dashed var(--informal); }
 .swatch-anomaly { background: var(--anomaly); }
 .swatch-flag-only { border: 2px dashed var(--flag-only); }
+/* motion_state colours: keep in sync with MOTION_COLORS in app.js. */
+.swatch-moving { background: #c53030; }
+.swatch-mixed { background: #d69e2e; }
+.swatch-stationary { background: #718096; }
+.swatch-unknown { background: #4a5568; }
 
 .legend { font-size: 0.8rem; color: var(--muted); margin: 0.4rem 0 0; }
 

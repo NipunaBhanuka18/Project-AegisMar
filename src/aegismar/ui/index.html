@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AegisMar — Geospatial Map Dashboard</title>
+  <link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/ui/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/ui/styles.css">
 </head>
@@ -34,11 +35,21 @@
             <label><input type="checkbox" id="toggle-anomalies" checked> <span class="swatch swatch-anomaly"></span> Vessel anomalies</label>
             <span class="layer-status" id="status-anomalies">loading…</span>
           </li>
-          <li>
-            <label><input type="checkbox" id="toggle-basemap" checked> Basemap (OpenStreetMap, needs internet)</label>
-          </li>
         </ul>
+        <label class="field">Basemap
+          <select id="basemap-select">
+            <option value="osm" selected>OpenStreetMap (online)</option>
+            <option value="none">None (offline, plain background)</option>
+          </select>
+        </label>
+        <span class="layer-status basemap-status" id="basemap-status">loading…</span>
+        <button type="button" id="fit-data" class="button">Zoom to data</button>
         <p class="legend"><span class="swatch swatch-flag-only"></span> Dashed orange outline: <code>flag_only_not_additive</code> sub-zone or overlay</p>
+        <p class="legend">Anomaly colour by <code>motion_state</code>:
+          <span class="swatch swatch-moving"></span> moving
+          <span class="swatch swatch-mixed"></span> mixed
+          <span class="swatch swatch-stationary"></span> stationary
+          <span class="swatch swatch-unknown"></span> unknown</p>
       </section>
 
       <section class="panel">
@@ -52,6 +63,15 @@
         <label class="field">Minimum anomaly score: <output id="min-score-value" for="min-score">0.00</output>
           <input type="range" id="min-score" min="0" max="1" step="0.05" value="0">
         </label>
+        <label class="field">Anomaly motion state
+          <select id="motion-state">
+            <option value="all" selected>All</option>
+            <option value="moving">Moving</option>
+            <option value="mixed">Mixed</option>
+            <option value="stationary">Stationary</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </label>
       </section>
 
       <section class="panel" id="totals-panel">
@@ -64,7 +84,9 @@
         <ul>
           <li><strong>Flag-only zones.</strong> Deep-draft sub-zones and special overlays (<code>flag_only_not_additive</code>) describe stays already counted in a primary zone. Their counts are never added to totals.</li>
           <li><strong>Informal waiting zones are unconfirmed.</strong> <code>CANDIDATE_INFORMAL_WAITING_ZONE</code> features are clustering candidates and may be marinas, moorings or gaps in berth coverage.</li>
-          <li><strong>Anomalies are provisional.</strong> The <code>vessel_anomaly_v1</code> contract awaits ADR-010 sign-off. <code>anomaly_score</code> is a relative, non-probabilistic index, not a probability of wrongdoing.</li>
+          <li><strong>Anomaly scores are not probabilities.</strong> Both track leads agreed the <code>vessel_anomaly_v1</code> contract under ADR-010 (2026-12-05). <code>anomaly_score</code> and every <code>*_score</code> are ECDF percentiles against clean DEV-train windows of the same motion state: 0.99 means more extreme than 99% of those windows, not 99% likely to be an anomaly or wrongdoing.</li>
+          <li><strong>Most incidents are on stationary vessels.</strong> About 92% of R1's flagged windows on clean test-day vessels were stationary, likely position/speed jitter at berth or anchor (not verified). Use the motion state filter and colours.</li>
+          <li><strong>Demo data, not an evaluation.</strong> The 2025-01-01 export is from a development day (most incidents belong to DEV-train vessels). Detection quality was measured only on synthetic perturbations; no real incident labels exist.</li>
           <li id="anomaly-caveat" class="hidden"></li>
         </ul>
       </section>

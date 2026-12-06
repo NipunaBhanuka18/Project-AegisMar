@@ -8,6 +8,8 @@ when the UI is enabled. Browser rendering is not exercised here.
 from __future__ import annotations
 
 import hashlib
+import json
+import math
 import re
 from collections.abc import Iterator
 from html.parser import HTMLParser
@@ -21,10 +23,12 @@ from test_api import API_PATHS, load_all, two_incidents
 
 import aegismar.api
 import aegismar.api.main as api_main
-from aegismar.api import create_app
+from aegismar.api import ApiSettings, create_app
 from aegismar.cli import build_parser, main
 from aegismar.storage import AegisMarDuckDB
+from aegismar.storage.duckdb_engine import ANOMALY_MOTION_STATES
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 UI_DIR = api_main.UI_DIR
 LEAFLET_DIR = UI_DIR / "vendor" / "leaflet"
 # SHA-256 of the vendored Leaflet 1.9.4 files (npm tarball sha512 verified against the registry).
@@ -32,6 +36,10 @@ LEAFLET_SHA256 = {
     "leaflet.js": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",
     "leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
 }
+
+
+def ui_text(name: str) -> str:
+    return (UI_DIR / name).read_text(encoding="utf-8")
 
 
 class _AssetRefs(HTMLParser):
@@ -82,12 +90,13 @@ def test_root_serves_dashboard_with_security_headers(client: TestClient) -> None
 def test_every_referenced_asset_is_served_locally(client: TestClient) -> None:
     refs = index_refs()
     assert set(refs) == {
+        "/ui/favicon.svg",
         "/ui/vendor/leaflet/leaflet.css",
         "/ui/styles.css",
         "/ui/vendor/leaflet/leaflet.js",
         "/ui/app.js",
     }
-    expected_types = {".js": "javascript", ".css": "text/css"}
+    expected_types = {".js": "javascript", ".css": "text/css", ".svg": "image/svg+xml"}
     for ref in refs:
         response = client.get(ref)
         assert response.status_code == 200, ref
@@ -133,8 +142,87 @@ def test_dashboard_carries_required_caveats() -> None:
     assert "anomaly_layer_available" in source  # empty-export caveat is driven by the API
 
 
+def test_favicon_is_served_instead_of_404(client: TestClient) -> None:
+    for path in ("/favicon.ico", "/ui/favicon.svg"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert response.headers["content-type"].startswith("image/svg+xml"), path
+        assert response.text.lstrip().startswith("<svg")
+
+
+# ------------------------------------------------------------------------------------ basemap
+def test_basemap_sends_origin_referrer_only_for_tiles(client: TestClient) -> None:
+    # tile.openstreetmap.org answers "403 Access blocked" without a Referer. The page keeps
+    # sending none; only the tile layer opts in to the origin (never path or query).
+    headers = client.get("/").headers
+    assert headers["referrer-policy"] == "no-referrer"
+    csp = headers["content-security-policy"]
+    assert "img-src 'self' data: https://tile.openstreetmap.org;" in csp
+    source = ui_text("app.js")
+    assert 'const TILE_REFERRER_POLICY = "strict-origin-when-cross-origin";' in source
+    assert "referrerPolicy: TILE_REFERRER_POLICY" in source
+    assert '"https://tile.openstreetmap.org/{z}/{x}/{y}.png"' in source
+
+
+def test_basemap_is_optional_with_offline_choice_and_failure_fallback() -> None:
+    html = ui_text("index.html")
+    assert 'id="basemap-select"' in html
+    assert '<option value="osm" selected>' in html
+    assert '<option value="none">' in html
+    assert 'id="toggle-basemap"' not in html  # replaced by the select
+    source = ui_text("app.js")
+    # Blocked (403) or offline tiles switch the map to the plain background, with a reason shown.
+    assert 'basemap.on("tileerror"' in source
+    assert 'setBasemap("none")' in source
+    assert "TILE_FAILURE_LIMIT" in source
+    assert ".map.no-basemap" in ui_text("styles.css")
+
+
+def test_data_layers_render_independently_of_the_basemap() -> None:
+    source = ui_text("app.js")
+    # Own pane above the tile pane and a dedicated canvas renderer for every data layer.
+    assert 'map.createPane(DATA_PANE).style.zIndex = "450"' in source
+    assert "L.canvas({ pane: DATA_PANE" in source
+    assert source.count("renderer: dataRenderer") >= 2  # vector features and point markers
+    assert "pane: DATA_PANE," in source
+    # Fixed zoom limits (no dependence on a tile layer), resize sync and a "zoom to data" control.
+    assert "minZoom: 3, maxZoom: 18" in source
+    assert "map.invalidateSize()" in source
+    assert 'id="fit-data"' in ui_text("index.html")
+
+
+# ------------------------------------------------------------------------------------ anomalies
+def test_anomaly_copy_reflects_agreed_contract() -> None:
+    html = ui_text("index.html")
+    source = ui_text("app.js")
+    for text in (html, source):
+        assert "awaits ADR-010" not in text
+        assert "rovisional" not in text  # "Provisional"/"provisional" copy is gone
+        assert "ECDF" in text
+        assert "ADR-010" in text
+    assert "not probabilities" in html
+    assert '"probability of an anomaly."' in source
+    assert "stationary" in html and "92%" in html
+    assert "development day" in html and "synthetic perturbations" in html
+
+
+def test_motion_state_filter_matches_contract_values() -> None:
+    html = ui_text("index.html")
+    select = html.split('id="motion-state"')[1].split("</select>")[0]
+    options = set(re.findall(r'<option value="([a-z]+)"', select))
+    assert options == {"all", *ANOMALY_MOTION_STATES}
+    source = ui_text("app.js")
+    states = re.search(r"const MOTION_STATES = \[([^\]]*)\]", source)
+    assert states is not None
+    assert set(re.findall(r'"([a-z]+)"', states.group(1))) == set(ANOMALY_MOTION_STATES)
+    for state in ANOMALY_MOTION_STATES:
+        assert f"swatch-{state}" in html
+        assert f".swatch-{state}" in ui_text("styles.css")
+    assert '$("motion-state").addEventListener("change", renderAnomalies)' in source
+
+
 # ------------------------------------------------------------------------------------ read-only
-@pytest.mark.parametrize("path", ["/", "/ui/app.js", "/ui/index.html"])
+@pytest.mark.parametrize("path", ["/", "/favicon.ico", "/ui/app.js", "/ui/index.html"])
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
 def test_ui_routes_reject_write_methods(client: TestClient, method: str, path: str) -> None:
     assert client.request(method, path).status_code == 405
@@ -183,6 +271,7 @@ def test_ui_disabled_removes_dashboard_routes(store: AegisMarDuckDB) -> None:
     with TestClient(create_app(store=store, ui=False)) as c:
         assert c.get("/").status_code == 404
         assert c.get("/ui/app.js").status_code == 404
+        assert c.get("/favicon.ico").status_code == 404
         assert c.get("/health").status_code == 200
 
 
@@ -224,3 +313,51 @@ def test_cli_serve_ui_flag(
     assert captured["ui"] is expected
     out = capsys.readouterr().out
     assert ("http://127.0.0.1:8000/" in out.split("Map dashboard:")[1]) is expected
+
+
+# ------------------------------------------------------------------------------------ artifacts
+# Local, git-ignored outputs (never in CI). Read-only: the store loads them into memory.
+REAL_CLUSTERS = REPO_ROOT / "experiments/outputs/w2_01_lalb_balltree/cluster_assignments.parquet"
+REAL_ANCHORAGES = REPO_ROOT / "experiments/outputs/w4_02_anchorages"
+# Generous LA/LB San Pedro Bay window (lon, lat) for the 2025-01-01 artifacts.
+LALB_BOUNDS = (-118.6, 33.3, -117.8, 34.0)
+
+
+def _positions(coordinates: Any) -> Iterator[list[float]]:
+    if coordinates and isinstance(coordinates[0], (int, float)):
+        yield coordinates
+        return
+    for item in coordinates:
+        yield from _positions(item)
+
+
+@pytest.mark.skipif(
+    not (REAL_CLUSTERS.is_file() and REAL_ANCHORAGES.is_dir()),
+    reason="local W2-01 / W4-02 artifacts not available",
+)
+def test_real_artifacts_serve_map_ready_geojson() -> None:
+    before = {p: p.stat().st_mtime_ns for p in (REAL_CLUSTERS, *REAL_ANCHORAGES.iterdir())}
+    settings = ApiSettings(anchorages_dir=REAL_ANCHORAGES, cluster_assignments=REAL_CLUSTERS)
+    paths = (
+        "/api/v1/clusters?geometry=hull",
+        "/api/v1/clusters?geometry=centroid",
+        "/api/v1/anchorages?include_informal=true",
+    )
+    with TestClient(create_app(settings=settings)) as c:
+        docs = {path: c.get(path) for path in paths}
+    min_lon, min_lat, max_lon, max_lat = LALB_BOUNDS
+    for path, response in docs.items():
+        assert response.status_code == 200, path
+        doc = response.json()
+        json.dumps(doc, allow_nan=False)  # strict JSON: no NaN/Infinity reaches the browser
+        assert doc["features"], path
+        for feature in doc["features"]:
+            positions = list(_positions(feature["geometry"]["coordinates"]))
+            assert positions, path
+            for lon, lat in (p[:2] for p in positions):
+                assert math.isfinite(lon) and math.isfinite(lat), path
+                # [lon, lat] order inside the bay (a swapped pair would fail here).
+                assert min_lon <= lon <= max_lon and min_lat <= lat <= max_lat, (path, lon, lat)
+    layers = {f["properties"]["layer"] for f in docs[paths[2]].json()["features"]}
+    assert layers == {"designated_anchorage", "candidate_informal_zone"}
+    assert {p: p.stat().st_mtime_ns for p in before} == before  # sources untouched
