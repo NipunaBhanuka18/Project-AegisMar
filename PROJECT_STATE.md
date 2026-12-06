@@ -1,7 +1,7 @@
 # Project AegisMar — Live State Pointer
 
 > **Dated Snapshot — Verify Before Acting**
-> Last verified: `2026-12-05` | Verified `main` / `origin/main` SHA: `c32d5e9600bb909366233d40993e77fe9ef127c3` (PR #22 merged)
+> Last verified: `2026-12-05` | Verified `main` / `origin/main` SHA: `5eb4edcf8b3689a73fc9642ae498eb9054f10c19` (PR #23 merged)
 > Re-check `git status`, `origin/main`, open PRs, reviews, and checks at the start of every session. Update this file only on milestone completion or PR merges.
 
 ## Authoritative Documentation
@@ -31,10 +31,10 @@
   - `W5-01` DuckDB analytical storage and `vessel_anomaly_v1` consumer validation (PR #21 `9a4d191`).
   - `W6-01` read-only FastAPI service and `aegismar serve` (PR #22 `c32d5e9`).
 - **Merged Track B:** `ML-01` profiling (PR #2 `87b9845`), `ML-02` feature spec (PR #3 `c4b9344`), `ML-03` evaluation protocol (PR #4 `b26b319`; amended to v1.2 in PR #13 `379ec16`), Track B doc sync (PR #5 `c088ee4`), `ML-04` trajectory features (PR #6 `95b7e50`), `ML-01` literature review (`9082679`, pushed directly to `main`), `ML-05` detectors, perturbation harness and test-day evaluation (PR #12 `7dd6053`), `ML-05` evaluation results docs (PR #19 `7adeaa2`).
-- **Merged shared/docs:** agent continuity (PR #7 `dea008a`), canonical dataset v1.1 reconciliation and safe ingest commands (PR #11 `f7c475b`).
-- **Merged PRs:** #1–#22.
-- **Open PRs:** Check GitHub live. As of `2026-12-05`: none open. Track B branch `feat/ml-05-anomaly-export` (`vessel_anomaly_v1` export) exists without a PR. PR #12 was merged with a merge commit, so the freeze commit `9ee56b4` (tag `ml05-freeze-v1`) stays in history.
-- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 47511951119, `c32d5e9`, 2026-12-05): **success**, 560 passed and 1 skipped (561 tests), 97.64% coverage. Local run on `c32d5e9`: 561 passed.
+- **Merged shared/docs:** agent continuity (PR #7 `dea008a`), canonical dataset v1.1 reconciliation and safe ingest commands (PR #11 `f7c475b`), post-W6-01 status sync (PR #23 `5eb4edc`).
+- **Merged PRs:** #1–#23.
+- **Open PRs:** Check GitHub live. As of `2026-12-05`: none open. Branch `feat/clu-w7-01-map-dashboard` (`W7-01` map dashboard) is pending PR review. Track B branch `feat/ml-05-anomaly-export` (`vessel_anomaly_v1` export) exists without a PR. PR #12 was merged with a merge commit, so the freeze commit `9ee56b4` (tag `ml05-freeze-v1`) stays in history.
+- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 47513851610, `5eb4edc`, 2026-12-05): **success**, 560 passed and 1 skipped (561 tests), 97.64% coverage. Local run on the W7-01 branch (based on `5eb4edc`): 594 passed, 97.65% coverage.
 
 ## Dataset Provenance (LA/LB San Pedro Bay, NOAA 2025-01-01)
 - **Raw extract (`data/raw/sample_lalb_20250101.csv`):** Verified SHA-256 `42e4f766feb98b20e98124685137bcc2be16a20c06dda46e33f415f0b281eac8` (143,156 rows).
@@ -69,7 +69,10 @@
 ## Week 6 Progress (Track A)
 - **W6-01 (PR #22 `c32d5e9`, merged):** `aegismar.api` (`src/aegismar/api/main.py`, new `fastapi` and `uvicorn` dependencies; `httpx` in `dev` for `TestClient`): stateless GET-only service over `AegisMarDuckDB` with `/health`, `/api/v1/clusters`, `/api/v1/anchorages` (only `primary_zone_totals` zones are additive) and `/api/v1/anomalies` (empty collection when no export is loaded, `503` when a configured export fails validation), plus `aegismar serve` (default `127.0.0.1:8000`). Tests: `tests/unit/test_api.py`.
 
+## Week 7 Progress (Track A)
+- **W7-01 (branch `feat/clu-w7-01-map-dashboard`, pending PR review):** zero-build-step map dashboard in `src/aegismar/ui/` (vanilla HTML/CSS/JS; Leaflet 1.9.4 vendored with its BSD-2-Clause licence, no CDN) served at `/` by `aegismar serve` (`--no-ui` turns it off; static assets under `/ui`, GET only). Layer toggles, filters, feature inspection with anomaly factor breakdowns, and caveats for `flag_only_not_additive` zones, unconfirmed informal candidates and the provisional/empty `vessel_anomaly_v1` layer. `/health` and `/api/v1/*` are unchanged. Tests: `tests/unit/test_ui.py`. Not yet measured: 100k+ point rendering on real v1.1 outputs (W7-02). Not implemented: vessel-track layer (no API endpoint).
+
 ## Active Next Gate
-1. **Track A — Week 7:** `W7-01` interactive geospatial web map dashboard over the W6-01 read-only API.
+1. **Track A — Week 7:** review and merge `W7-01`, then `W7-02` end-to-end pipeline integration and verification (raw AIS CSV → Parquet → clustering → stay-points → DuckDB → API → dashboard), including the dashboard rendering check on real v1.1 outputs.
 2. **ADR-010 contract review:** agree and sign off the `vessel_anomaly_v1` fields with Track B (branch `origin/feat/ml-05-anomaly-export`, no PR yet). The W5-01 consumer validator pins the provisional contract and adds stricter type and metadata checks that both leads need to confirm.
 3. **Track B:** `ML-05` evaluation completed (single final test-day evaluation run 2026-12-04 at `f614fc3`: H-ML1 supported, H-ML2 not established; never re-run, ML-03 §3.4). Remaining ML-05 work: the `vessel_anomaly_v1` incident export, with contract fields to be agreed between the track leads first (ADR-010; consumed by the Track A W5-01 storage layer). Track B evaluation datasets and hashes: `evidence-register.md` §2.2.

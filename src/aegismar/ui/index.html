@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AegisMar — Geospatial Map Dashboard</title>
+  <link rel="stylesheet" href="/ui/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/ui/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>AegisMar <span class="subtitle">Maritime Traffic Map (read-only)</span></h1>
+    <div id="health" class="health health-pending" role="status" aria-live="polite">Checking API…</div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar" aria-label="Layers, filters and caveats">
+      <section class="panel">
+        <h2>Layers</h2>
+        <ul class="layer-list">
+          <li>
+            <label><input type="checkbox" id="toggle-clusters" checked> <span class="swatch swatch-cluster"></span> Clusters</label>
+            <span class="layer-status" id="status-clusters">loading…</span>
+          </li>
+          <li>
+            <label><input type="checkbox" id="toggle-designated" checked> <span class="swatch swatch-designated"></span> Designated anchorages</label>
+            <span class="layer-status" id="status-designated">loading…</span>
+          </li>
+          <li>
+            <label><input type="checkbox" id="toggle-informal" checked> <span class="swatch swatch-informal"></span> Candidate informal waiting zones</label>
+            <span class="layer-status" id="status-informal">loading…</span>
+          </li>
+          <li>
+            <label><input type="checkbox" id="toggle-anomalies" checked> <span class="swatch swatch-anomaly"></span> Vessel anomalies</label>
+            <span class="layer-status" id="status-anomalies">loading…</span>
+          </li>
+          <li>
+            <label><input type="checkbox" id="toggle-basemap" checked> Basemap (OpenStreetMap, needs internet)</label>
+          </li>
+        </ul>
+        <p class="legend"><span class="swatch swatch-flag-only"></span> Dashed orange outline: <code>flag_only_not_additive</code> sub-zone or overlay</p>
+      </section>
+
+      <section class="panel">
+        <h2>Filters</h2>
+        <label class="field">Cluster footprint
+          <select id="cluster-geometry">
+            <option value="hull" selected>Convex hull</option>
+            <option value="centroid">Centroid</option>
+          </select>
+        </label>
+        <label class="field">Minimum anomaly score: <output id="min-score-value" for="min-score">0.00</output>
+          <input type="range" id="min-score" min="0" max="1" step="0.05" value="0">
+        </label>
+      </section>
+
+      <section class="panel" id="totals-panel">
+        <h2>Anchorage totals</h2>
+        <dl id="anchorage-totals" class="totals"><dt>Status</dt><dd>loading…</dd></dl>
+      </section>
+
+      <section class="panel caveats">
+        <h2>Caveats</h2>
+        <ul>
+          <li><strong>Flag-only zones.</strong> Deep-draft sub-zones and special overlays (<code>flag_only_not_additive</code>) describe stays already counted in a primary zone. Their counts are never added to totals.</li>
+          <li><strong>Informal waiting zones are unconfirmed.</strong> <code>CANDIDATE_INFORMAL_WAITING_ZONE</code> features are clustering candidates and may be marinas, moorings or gaps in berth coverage.</li>
+          <li><strong>Anomalies are provisional.</strong> The <code>vessel_anomaly_v1</code> contract awaits ADR-010 sign-off. <code>anomaly_score</code> is a relative, non-probabilistic index, not a probability of wrongdoing.</li>
+          <li id="anomaly-caveat" class="hidden"></li>
+        </ul>
+      </section>
+    </aside>
+
+    <div id="map" class="map" role="region" aria-label="Map"></div>
+
+    <aside class="details" aria-label="Selected feature">
+      <h2>Selected feature</h2>
+      <div id="details" aria-live="polite"><p class="muted">Click a feature on the map to inspect it.</p></div>
+    </aside>
+  </main>
+
+  <script src="/ui/vendor/leaflet/leaflet.js"></script>
+  <script src="/ui/app.js"></script>
+</body>
+</html>
