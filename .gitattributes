@@ -1,0 +1,2 @@
+# Vendored third-party assets are stored byte-for-byte (hashes pinned in tests/unit/test_ui.py).
+src/aegismar/ui/vendor/** -text

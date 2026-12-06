@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.4 (2026-12-05: W6-01 read-only API implemented; `vessel_anomaly_v1` export implemented and contract agreed)  
+**Document Version:** 2.5 (2026-12-05: W7-01 map dashboard implemented; `vessel_anomaly_v1` export implemented and contract agreed; W6-01 read-only API implemented)  
 **Status:** Collaborative Architecture Baseline  
 **Architectural Style:** Python-First Modular Monolith with Parallel Research Tracks  
 **Research Tracks & Ownership:**  
@@ -149,7 +149,7 @@ flowchart TD
     - `aegismar serve --host 127.0.0.1 --port 8000` (implemented, W6-01): runs the read-only API with uvicorn; layer sources via `--database` (DuckDB file, opened read-only) or `--anchorages-dir`, `--cluster-assignments` and `--anomalies` (falling back to `AEGISMAR_API_*` environment variables)
 
 ### 3.10 Thin Read-Only API & Map Interface (`aegismar.api` & `aegismar.ui`)
-- **Status:** API implemented (W6-01, 2026-12-05) in `src/aegismar/api/main.py`; map UI planned (W7-01).
+- **Status:** API implemented (W6-01, 2026-12-05) in `src/aegismar/api/main.py`; map dashboard implemented (W7-01, 2026-12-05) in `src/aegismar/ui/`.
 - **Responsibilities:**
   - Serve precomputed GeoJSON files and DuckDB query results through a stateless, read-only FastAPI service running on `localhost:8000` (`aegismar serve`, default bind `127.0.0.1:8000`).
   - Back every response with one `AegisMarDuckDB` store: injected into `create_app`, or built at startup from a DuckDB file opened `read_only` or from precomputed artifacts loaded into memory. Source files are never written; an app-owned store is closed on shutdown, and access to the single DuckDB connection is serialized.
@@ -159,7 +159,11 @@ flowchart TD
     - `GET /api/v1/anchorages`: designated anchorages plus candidate informal zones (`include_informal`, `zone_group`); totals add `primary_zone_totals` zones only, `flag_only_not_additive` zones are reported but never summed.
     - `GET /api/v1/anomalies`: `vessel_anomaly_v1` incidents (`min_score`, `mmsi`); a valid empty collection when no export is loaded, `503` when a configured export fails contract validation (contract provisional until ADR-010 sign-off).
   - Return `503` when a layer an endpoint needs is not loaded, instead of serving partial data.
-  - Host a zero-build-step browser UI (vanilla HTML/JS + Leaflet or MapLibre) providing interactive layer toggles, trajectory inspection, and anomaly score detail modals.
+  - Host a zero-build-step browser UI (`src/aegismar/ui/`: vanilla HTML/CSS/JS, no npm or bundler) with Leaflet 1.9.4 vendored in the package, so the dashboard works without a CDN:
+    - `create_app(ui=True)` (the default) serves `GET /` (the dashboard, with a same-origin Content-Security-Policy) and read-only static assets under `/ui` (GET/HEAD only; no paths outside `src/aegismar/ui/`). `aegismar serve --no-ui` turns it off. `/health` and `/api/v1/*` are identical with and without the UI.
+    - The dashboard reads the four GET endpoints only and holds no server-side state. It provides layer toggles (clusters, designated anchorages, candidate informal waiting zones, anomalies, optional OpenStreetMap basemap), cluster-footprint and minimum-score filters, a feature inspection panel with a factor-contribution breakdown for anomaly incidents, and caveats for `flag_only_not_additive` zones, unconfirmed informal candidates and the provisional or empty `vessel_anomaly_v1` layer.
+    - Feature properties are rendered as text, never as HTML. The OpenStreetMap basemap is the only remote request; the analytical layers render without it.
+    - Vessel-track inspection is not implemented: the W6-01 API has no track endpoint.
 
 ---
 

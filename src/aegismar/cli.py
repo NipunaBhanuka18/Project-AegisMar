@@ -372,6 +372,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional vessel_anomaly_v1 GeoJSON export",
     )
+    serve_parser.add_argument(
+        "--no-ui",
+        action="store_true",
+        default=False,
+        help="Serve the API only, without the W7-01 map dashboard at /",
+    )
 
     return parser
 
@@ -773,9 +779,11 @@ def handle_serve(args: argparse.Namespace) -> int:
     print(f"Anchorages dir:           {settings.anchorages_dir}")
     print(f"Cluster assignments:      {settings.cluster_assignments}")
     print(f"Anomalies export:         {settings.anomalies}")
+    dashboard = "disabled" if args.no_ui else f"http://{args.host}:{args.port}/"
+    print(f"Map dashboard:            {dashboard}")
     print("-----------------------------------------------------------------")
     try:
-        serve(host=args.host, port=args.port, settings=settings)
+        serve(host=args.host, port=args.port, settings=settings, ui=not args.no_ui)
     except Exception as e:
         print(f"Fatal error while serving the API: {e}", file=sys.stderr)
         return 1

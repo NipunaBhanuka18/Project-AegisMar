@@ -16,6 +16,10 @@ empty ``vessel_anomaly_v1`` collection.
 
 One DuckDB connection is not safe for concurrent use, so store access is serialized with a lock
 (FastAPI runs the ``def`` endpoints in a thread pool).
+
+With ``ui=True`` (the default) the W7-01 map dashboard is served too: ``GET /`` returns
+``aegismar/ui/index.html`` and ``/ui/*`` serves its static assets (vanilla JS, vendored Leaflet;
+no build step). The dashboard reads the same GET endpoints and adds no new data routes.
 """
 
 from __future__ import annotations
@@ -29,7 +33,8 @@ from pathlib import Path
 from typing import Annotated, Any, Final, Literal, TypeVar
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from aegismar import __version__
 from aegismar.storage import (
@@ -61,6 +66,16 @@ ENV_ANOMALIES: Final[str] = "AEGISMAR_API_ANOMALIES"
 GEOJSON_MEDIA_TYPE: Final[str] = "application/geo+json"
 FEATURE_LAYER_DESIGNATED: Final[str] = "designated_anchorage"
 FEATURE_LAYER_INFORMAL: Final[str] = "candidate_informal_zone"
+
+UI_DIR: Final[Path] = Path(__file__).resolve().parent.parent / "ui"
+UI_MOUNT: Final[str] = "/ui"
+# The dashboard loads only same-origin scripts, styles and data. Images may also come from the
+# optional OpenStreetMap basemap; the analytical layers render without it (offline use).
+UI_CONTENT_SECURITY_POLICY: Final[str] = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; "
+    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+)
 
 _MMSI_PATTERN: Final[str] = r"^\d{9}$"
 _ZONE_GROUP_PATTERN: Final[str] = r"^[A-Za-z0-9_-]{1,64}$"
@@ -233,14 +248,38 @@ def _anchorage_totals(features: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------------ factory
+def _mount_ui(app: FastAPI) -> None:
+    """Serve the static dashboard: ``GET /`` (index.html) and read-only assets under ``/ui``."""
+    index = UI_DIR / "index.html"
+    if not index.is_file():
+        raise FileNotFoundError(f"dashboard assets not found: {index}")
+    headers = {
+        "Content-Security-Policy": UI_CONTENT_SECURITY_POLICY,
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-cache",
+    }
+
+    @app.get("/", include_in_schema=False)
+    def dashboard() -> FileResponse:
+        """The W7-01 map dashboard (static HTML; data comes from the GET API)."""
+        return FileResponse(index, media_type="text/html", headers=headers)
+
+    # StaticFiles answers GET/HEAD only (other methods get 405) and rejects paths outside UI_DIR.
+    app.mount(UI_MOUNT, StaticFiles(directory=UI_DIR), name="ui")
+
+
 def create_app(
-    *, store: AegisMarDuckDB | None = None, settings: ApiSettings | None = None
+    *,
+    store: AegisMarDuckDB | None = None,
+    settings: ApiSettings | None = None,
+    ui: bool = True,
 ) -> FastAPI:
     """Build the read-only AegisMar API.
 
     With ``store`` the given instance is served as-is and never closed by the app. Otherwise the
     store is built at startup from ``settings`` (or :meth:`ApiSettings.from_env` when ``None``)
-    and closed at shutdown.
+    and closed at shutdown. ``ui`` adds the W7-01 map dashboard at ``/`` (assets under ``/ui``).
     """
     if store is not None and settings is not None:
         raise ValueError("pass either store or settings, not both")
@@ -269,6 +308,9 @@ def create_app(
         ),
         lifespan=lifespan,
     )
+
+    if ui:
+        _mount_ui(app)
 
     @app.get("/health")
     def health(request: Request) -> dict[str, Any]:
@@ -437,6 +479,7 @@ def serve(
     host: str = DEFAULT_HOST,
     port: int = DEFAULT_PORT,
     settings: ApiSettings | None = None,
+    ui: bool = True,
     runner: Callable[..., None] | None = None,
 ) -> None:
     """Run the API with uvicorn (``runner`` is injectable for tests)."""
@@ -444,7 +487,7 @@ def serve(
         import uvicorn
 
         runner = uvicorn.run
-    runner(create_app(settings=settings), host=host, port=port)
+    runner(create_app(settings=settings, ui=ui), host=host, port=port)
 
 
 __all__ = [
@@ -457,6 +500,7 @@ __all__ = [
     "ENV_DATABASE",
     "ApiSettings",
     "StoreState",
+    "UI_DIR",
     "app",
     "build_store",
     "create_app",

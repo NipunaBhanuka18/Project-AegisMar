@@ -1,0 +1,151 @@
+/* AegisMar map dashboard (W7-01): plain CSS, no build step. */
+:root {
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --text: #1d2330;
+  --muted: #5f6878;
+  --border: #d8dce3;
+  --cluster: #2b6cb0;
+  --designated: #2f855a;
+  --flag-only: #dd6b20;
+  --informal: #805ad5;
+  --anomaly: #c53030;
+  --ok: #2f855a;
+  --warn: #b7791f;
+  --bad: #c53030;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body { display: flex; flex-direction: column; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 { margin: 0; font-size: 1.15rem; }
+.subtitle { font-weight: 400; color: var(--muted); font-size: 0.9rem; }
+
+.health {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.health-ok { color: var(--ok); border-color: var(--ok); }
+.health-degraded { color: var(--warn); border-color: var(--warn); }
+.health-down { color: var(--bad); border-color: var(--bad); }
+.health-pending { color: var(--muted); }
+
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 300px 1fr 340px;
+  min-height: 0;
+}
+
+.sidebar, .details {
+  overflow-y: auto;
+  padding: 0.75rem;
+  background: var(--bg);
+}
+.sidebar { border-right: 1px solid var(--border); }
+.details { border-left: 1px solid var(--border); }
+
+.map { min-height: 300px; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+h2 { font-size: 0.95rem; margin: 0 0 0.5rem; }
+
+.layer-list { list-style: none; margin: 0; padding: 0; }
+.layer-list li { display: flex; flex-direction: column; margin-bottom: 0.45rem; }
+.layer-status { font-size: 0.8rem; color: var(--muted); margin-left: 1.6rem; }
+.layer-status.error { color: var(--bad); }
+
+.swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  vertical-align: -2px;
+  border: 2px solid transparent;
+}
+.swatch-cluster { background: var(--cluster); opacity: 0.7; }
+.swatch-designated { background: var(--designated); opacity: 0.7; }
+.swatch-informal { border: 2px dashed var(--informal); }
+.swatch-anomaly { background: var(--anomaly); }
+.swatch-flag-only { border: 2px dashed var(--flag-only); }
+
+.legend { font-size: 0.8rem; color: var(--muted); margin: 0.4rem 0 0; }
+
+.field { display: block; margin-bottom: 0.6rem; font-size: 0.85rem; }
+.field select, .field input[type="range"] { display: block; width: 100%; margin-top: 0.25rem; }
+
+.totals { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.6rem; margin: 0; font-size: 0.85rem; }
+.totals dt { color: var(--muted); }
+.totals dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.caveats ul { margin: 0; padding-left: 1.1rem; font-size: 0.82rem; }
+.caveats li { margin-bottom: 0.4rem; }
+
+.hidden { display: none; }
+.muted { color: var(--muted); }
+
+.detail-title { font-size: 1rem; margin: 0 0 0.25rem; word-break: break-all; }
+.detail-kind { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.5rem; }
+.detail-caveat {
+  font-size: 0.8rem;
+  background: #fff8e6;
+  border: 1px solid #f0d58c;
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.props { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.props th, .props td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.2rem 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+.props th { color: var(--muted); font-weight: 500; width: 42%; word-break: break-all; }
+.props td { word-break: break-word; }
+.props pre { margin: 0; white-space: pre-wrap; font-size: 0.75rem; }
+
+.factors { margin: 0.25rem 0 0.75rem; }
+.factor { display: grid; grid-template-columns: 9.5rem 1fr 2.8rem; gap: 0.4rem; align-items: center; font-size: 0.78rem; margin-bottom: 0.2rem; }
+.factor-bar { height: 0.6rem; background: #edf0f4; border-radius: 3px; overflow: hidden; }
+.factor-fill { display: block; height: 100%; background: var(--anomaly); }
+.factor.primary .factor-name { font-weight: 700; }
+.factor-value { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto; }
+  .sidebar, .details { border: none; }
+}
