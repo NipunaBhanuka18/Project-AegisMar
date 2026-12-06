@@ -25,10 +25,10 @@ The platform operates as a collaborative, multi-engine modular monolith structur
 <a id="current-status"></a>
 ## 2. Current Status & Research Tracks
 
-- **Phase**: **Week 7 — Track A `W7-01` map dashboard implemented (2026-12-05, pending PR review); `W6-01` completed 2026-12-05; `W5-01` completed 2026-12-05; Week 4 (`W4-01`, `W4-02`) completed 2026-12-04.**
-  - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)). **W4-02** adds `aegismar anchorages`: designated-anchorage dwell metrics by unique MMSI and `CANDIDATE_INFORMAL_WAITING_ZONE` clustering of undesignated stays (unconfirmed candidates; they can be marinas or berth-coverage gaps). **W5-01** adds [`src/aegismar/storage/duckdb_engine.py`](src/aegismar/storage/duckdb_engine.py): in-process DuckDB analytics over the canonical Parquet and the W4-02 / cluster layers, read-only GeoJSON builders, and consumer-side validation of the provisional `vessel_anomaly_v1` contract (optional until Track B's export lands). **W6-01** adds the read-only FastAPI service [`src/aegismar/api/main.py`](src/aegismar/api/main.py) (`/health`, `/api/v1/clusters`, `/api/v1/anchorages`, `/api/v1/anomalies`; GET only) and `aegismar serve` (default `127.0.0.1:8000`). **W7-01** adds a zero-build-step map dashboard ([`src/aegismar/ui/`](src/aegismar/ui/), vanilla JS with vendored Leaflet 1.9.4) served at `/` by `aegismar serve`.
-  - Track B: **ML-01 to ML-04 merged** (ML-01 literature review pending). **ML-05 evaluation completed** on the held-out test days (PR #12): H-ML1 supported (R1 beats the density-noise baseline B0 by 0.415 F1), H-ML2 not established (Isolation Forest does not beat R1). See [ML-05 results](docs/03-research/ml-05-evaluation-results.md).
-  - Next: W7-02 end-to-end pipeline integration and verification (Track A); ML-05 `vessel_anomaly_v1` incident export and ADR-010 field sign-off with Track A (Track B).
+- **Phase**: **Week 7 — Track A `W7-01` map dashboard implemented (2026-12-05, pending PR review); `W6-01` completed 2026-12-05; `W5-01` completed 2026-12-05; Week 4 (`W4-01`, `W4-02`) completed 2026-12-04. Track B ML-01 to ML-05 completed 2026-12-05.**
+  - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)). **W4-02** adds `aegismar anchorages`: designated-anchorage dwell metrics by unique MMSI and `CANDIDATE_INFORMAL_WAITING_ZONE` clustering of undesignated stays (unconfirmed candidates; they can be marinas or berth-coverage gaps). **W5-01** adds [`src/aegismar/storage/duckdb_engine.py`](src/aegismar/storage/duckdb_engine.py): in-process DuckDB analytics over the canonical Parquet and the W4-02 / cluster layers, read-only GeoJSON builders, and consumer-side validation of the `vessel_anomaly_v1` contract (agreed with Track B on 2026-12-05). **W6-01** adds the read-only FastAPI service [`src/aegismar/api/main.py`](src/aegismar/api/main.py) (`/health`, `/api/v1/clusters`, `/api/v1/anchorages`, `/api/v1/anomalies`; GET only) and `aegismar serve` (default `127.0.0.1:8000`). **W7-01** adds a zero-build-step map dashboard ([`src/aegismar/ui/`](src/aegismar/ui/), vanilla JS with vendored Leaflet 1.9.4) served at `/` by `aegismar serve`.
+  - Track B: **ML-01 to ML-05 completed (2026-12-05).** **ML-05 evaluation** on the held-out test days (PR #12): H-ML1 supported (R1 beats the density-noise baseline B0 by 0.415 F1), H-ML2 not established (Isolation Forest does not beat R1); see [ML-05 results](docs/03-research/ml-05-evaluation-results.md). **ML-05 export** (PR #24): explainable R1 incidents in the [`vessel_anomaly_v1` contract](docs/03-research/vessel-anomaly-v1-contract.md), signed off by both track leads; the 2025-01-01 export (702 incidents, 208 vessels) loads into the W5-01 store and is served by `GET /api/v1/anomalies`. **ML-01** adds the [literature review](docs/03-research/ml-01-literature-review.md) (25 references).
+  - Next: W7-02 end-to-end pipeline integration and verification (Track A), including the dashboard's anomaly layer on the 2025-01-01 export (scores are not probabilities). All planned Track B milestones are complete.
 - **State**:
   - Validated AIS ingestion pipeline (`zstd` Parquet + manifest, logical content fingerprints).
   - Reference Haversine `BallTree` ST-DBSCAN (`stdbscan-core-first-v1.0`) and an independent $O(N^2)$ brute-force oracle.
@@ -36,8 +36,8 @@ The platform operates as a collaborative, multi-engine modular monolith structur
   - Stay-point extraction with berth exclusion and layered anchorage classification (W4-01), and anchorage dwell analytics by unique MMSI with candidate informal waiting zones (W4-02).
   - In-process DuckDB analytical storage with validated layers and `vessel_anomaly_v1` consumer validation (W5-01).
   - Read-only FastAPI service serving GeoJSON FeatureCollections from the DuckDB store, launched with `aegismar serve` (W6-01), and the interactive geospatial web map dashboard at `/` (W7-01).
-  - Track B trajectory feature extractor (ML-04), and the ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline) with the perturbation harness and evaluation runners (PR #12).
-  - **594 automated tests, 97.65% coverage** (local run on the W7-01 branch, 2026-12-05), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
+  - Track B trajectory feature extractor (ML-04), the ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline) with the perturbation harness and evaluation runners (PR #12), and the `vessel_anomaly_v1` incident exporter (PR #24).
+  - **614 automated tests, 97.46% coverage** (local run on the W7-01 branch after merging `main` at `6ee95b4`, 2026-12-06; one test needs local AIS data and is skipped in CI), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
 - **W3-02 result (single host, descriptive)**:
   - H3 matches BallTree exactly at every scale.
   - H3 r8 is slower below 100k, at parity at 100k, and **1.15× faster at full scale** (143,116 rows).
@@ -50,7 +50,7 @@ The platform operates as a collaborative, multi-engine modular monolith structur
 - **Codebase Implementation**: Pre-alpha (`0.1.0.dev1`).
 - **Research Tracks**:
   - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: end-to-end pipeline integration and verification (W7-02), after the W7-01 map dashboard.
-  - **Track B (ML Anomaly Detection Lead: Kishakya)**: ML-01 to ML-04 done (ML-01 literature review pending) and the ML-05 evaluation done; next is the explainable incident export in the `vessel_anomaly_v1` GeoJSON contract, with fields to be agreed with Track A first (consumed by the W5-01 storage layer). Independent track; see [ML Research Proposal](docs/03-research/vessel-behavior-ml.md), [ML-02 Feature Specification](docs/03-research/ml-02-feature-spec.md), [ML-03 Evaluation Protocol](docs/03-research/ml-03-evaluation-protocol.md), [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) and [Collaborator Onboarding Guide](docs/05-guides/ml-research-onboarding.md).
+  - **Track B (ML Anomaly Detection Lead: Kishakya)**: ML-01 to ML-05 completed, including the explainable incident export in the agreed [`vessel_anomaly_v1` contract](docs/03-research/vessel-anomaly-v1-contract.md) consumed by the W5-01 storage layer and the W6-01 API. Independent track; see [ML-01 Literature Review](docs/03-research/ml-01-literature-review.md), [ML Research Proposal](docs/03-research/vessel-behavior-ml.md), [ML-02 Feature Specification](docs/03-research/ml-02-feature-spec.md), [ML-03 Evaluation Protocol](docs/03-research/ml-03-evaluation-protocol.md), [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) and [Collaborator Onboarding Guide](docs/05-guides/ml-research-onboarding.md).
   - Shared analytical storage (DuckDB) implemented in W5-01 and the read-only FastAPI service in W6-01; the interactive geospatial web map dashboard in W7-01.
 
 ---
@@ -86,7 +86,7 @@ The ML-05 evaluation tested this under the frozen ML-03 v1.2 protocol on synthet
   - *Baseline*: `scikit-learn` BallTree utilizing exact haversine metric.
   - *Candidate-Accelerated*: Uber H3 discrete global grid index with correctness-preserving neighbor expansion.
 - **Vessel-Aware Anchorage Analytics**: Stay-point extraction, port berth exclusion, and true unique-vessel dwell tracking (distinguishing vessel count from raw ping density).
-- **Explainable Anomaly Scoring**: Multi-factor kinematic scoring (speed jump, turn-rate anomalies, dark transponder gaps, anchorage boundary violations). *Status:* the window-level rule scorer with a named primary factor per alert, Isolation Forest / LOF baselines and their held-out evaluation are implemented (ML-04, ML-05); the incident export (`vessel_anomaly_v1`) is next.
+- **Explainable Anomaly Scoring**: Multi-factor kinematic scoring (speed jump, turn-rate anomalies, dark transponder gaps, anchorage boundary violations). *Status:* the window-level rule scorer with a named primary factor per alert, Isolation Forest / LOF baselines and their held-out evaluation are implemented (ML-04, ML-05), and R1 incidents are exported in the agreed `vessel_anomaly_v1` contract with per-factor scores and physical values (PR #24).
 - **Read-Only API & Map Inspector**: Lightweight FastAPI service delivering precomputed GeoJSON layers to an interactive Leaflet/MapLibre browser dashboard.
 
 ---
@@ -114,8 +114,7 @@ flowchart TD
         TrajFeat --> IsoForest["Isolation Forest & LOF Baselines (ML-05)"]
         RuleEngine --> Eval["Perturbation Harness & Frozen Held-Out Evaluation (ML-03 / ML-05)"]
         IsoForest --> Eval
-        RuleEngine --> AnomalyContract["vessel_anomaly_v1 GeoJSON Contract (next)"]
-        IsoForest --> AnomalyContract
+        RuleEngine --> AnomalyContract["vessel_anomaly_v1 GeoJSON Export (R1 incidents, agreed contract)"]
     end
     BallTree -.->|"ST-DBSCAN noise baseline B0"| Eval
 
@@ -173,8 +172,9 @@ Independent parallel research track with its own flexible milestone backlog (`ML
     - vessel-bootstrap decision rules.
     - It was amended twice (v1.1, v1.2) before any test-day inspection.
   - **ML-04:** feature extractor.
-  - **ML-05:** detectors, validation, freeze (tag `ml05-freeze-v1`) and the single final test-day evaluation.
-- **Remaining:** the `vessel_anomaly_v1` incident export (ML-05) and the ML-01 literature review notes.
+  - **ML-05:** detectors, validation, freeze (tag `ml05-freeze-v1`), the single final test-day evaluation, and the `vessel_anomaly_v1` incident export ([contract](docs/03-research/vessel-anomaly-v1-contract.md), PR #24).
+  - **ML-01 literature review:** [25 references](docs/03-research/ml-01-literature-review.md) mapped to the Track B design choices.
+- **Remaining:** none of the planned milestones. Track B results feed the W7-01 dashboard through the W6-01 API.
 
 ---
 
@@ -206,11 +206,11 @@ Independent parallel research track with its own flexible milestone backlog (`ML
 
 | Milestone | Title | Target Phase | Status |
 |---|---|---|---|
-| **ML-01** | Domain Literature, AIS Schema & Telemetry Review | Phase 1 | **In Progress** (data profiling completed; literature review pending) |
+| **ML-01** | Domain Literature, AIS Schema & Telemetry Review | Phase 1 | **Completed** (data profiling; [literature review](docs/03-research/ml-01-literature-review.md)) |
 | **ML-02** | Vessel Trajectory Kinematic Feature Specification | Phase 2 | **Completed** ([v1.0](docs/03-research/ml-02-feature-spec.md)) |
 | **ML-03** | Baseline Models & Evaluation Protocol Freezing | Phase 3 | **Completed** ([v1.2](docs/03-research/ml-03-evaluation-protocol.md), frozen) |
 | **ML-04** | Feature Engineering Module & Baseline Experiments | Phase 4 | **Completed** (PR #6) |
-| **ML-05** | Anomaly Model Evaluation & `vessel_anomaly_v1` Export | Phase 5 | **In Progress** (evaluation completed, PR #12 — [results](docs/03-research/ml-05-evaluation-results.md); export pending) |
+| **ML-05** | Anomaly Model Evaluation & `vessel_anomaly_v1` Export | Phase 5 | **Completed** (evaluation, PR #12 — [results](docs/03-research/ml-05-evaluation-results.md); export, PR #24 — [contract](docs/03-research/vessel-anomaly-v1-contract.md)) |
 
 ### Track B ML-05 Test-Day Evaluation (Single Final Run, 2026-12-04)
 
@@ -331,6 +331,12 @@ uv run python -W ignore experiments/anomaly/ml05_validation_run.py --input data/
 
 # ML-05 stage 4 rehearsal on a development day (firewall stays closed; uses the frozen artefacts)
 uv run python experiments/anomaly/ml05_test_evaluation.py --mode rehearsal --dev-input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet data/processed/lalb_20250108/cleaned_ais.parquet --test-input data/processed/lalb_20250108/cleaned_ais.parquet --output experiments/outputs/anomaly/ml05_rehearsal --smoke
+
+# ML-05 vessel_anomaly_v1 export for 2025-01-01 (needs a clean git tree and a new output folder)
+uv run python experiments/anomaly/ml05_export_incidents.py --input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet --dev-input data/processed/lalb_20250101_v1_1/cleaned_ais.parquet data/processed/lalb_20250108/cleaned_ais.parquet --output experiments/outputs/anomaly/ml05_export/<new-folder>
+
+# Serve the export through the W6-01 API (GET /api/v1/anomalies)
+uv run aegismar serve --anomalies experiments/outputs/anomaly/ml05_export/<new-folder>/vessel_anomaly_v1.geojson
 ```
 
 > [!WARNING]
@@ -382,7 +388,9 @@ The repository maintains comprehensive, verified technical documentation:
   - [Research Plan & Hypotheses](docs/03-research/research-plan.md)
   - [ML Research Proposal: Vessel Behavior Anomaly Detection](docs/03-research/vessel-behavior-ml.md)
   - [ML-02 Vessel Trajectory Feature Specification (v1.0)](docs/03-research/ml-02-feature-spec.md)
+  - [ML-01 Literature Review](docs/03-research/ml-01-literature-review.md)
   - [ML-03 Track B Evaluation Protocol (v1.2)](docs/03-research/ml-03-evaluation-protocol.md) and [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md)
+  - [`vessel_anomaly_v1` Output Contract](docs/03-research/vessel-anomaly-v1-contract.md) *(agreed Track B → Track A incident GeoJSON)*
   - [Scientific Evaluation Protocol](docs/03-research/evaluation-protocol.md)
   - [W3-02 Benchmark Protocol](docs/03-research/w3-02-benchmark-protocol.md) and [W3-02 Benchmark Results](docs/03-research/w3-02-benchmark-results.md)
   - [Dataset Management & Quality Protocol](docs/03-research/datasets.md)
@@ -402,7 +410,7 @@ To ensure successful delivery within the 8-week developer capacity, the followin
 - **No Complex Distributed Infrastructure**: No PostgreSQL/PostGIS, Apache Kafka, Kubernetes, or microservices.
 - **No Authentication / Authorization**: The MVP is designed strictly as a localhost single-user tool.
 - **No Unverifiable Dark-Vessel Guarantees**: AIS signal gaps are flagged as reception or transponder gaps; no unverified claims of intentional deactivation, hostile intent, or sanction evasion will be made.
-- **Anomaly Results Cover Injected Faults Only**: The ML-05 evaluation measures detection of synthetic perturbations in real tracks (two test days, one port, Class A transceivers). The public AIS data has no labelled real incidents, so detection of real maritime anomalies is not claimed.
+- **Anomaly Results Cover Injected Faults Only**: The ML-05 evaluation measures detection of synthetic perturbations in real tracks (two test days, one port, Class A transceivers). The public AIS data has no labelled real incidents, so detection of real maritime anomalies is not claimed. The exported `vessel_anomaly_v1` incidents are R1 alerts on a development day: their scores are relative indices, not probabilities, and most are on stationary vessels.
 
 ---
 

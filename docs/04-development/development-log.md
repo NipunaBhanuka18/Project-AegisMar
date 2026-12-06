@@ -760,3 +760,20 @@ This log documents chronological engineering actions, commands executed, test re
   - **Quality gates** (local, `f614fc3`): ruff and ruff format clean, mypy clean (46 files), 369 tests passed, 97.29% coverage. CI passed on PR #12.
 - **Open:** the `vessel_anomaly_v1` incident export (remaining ML-05 work; contract fields to be agreed with the Track A lead first, ADR-010) and the ML-01 literature review notes.
 - **Firewall:** the test days are now used. Any later change to features, thresholds or models invalidates these numbers as test results (ML-03 §3.4).
+
+---
+
+## Log Entry: 2026-12-04 – 2026-12-05 — Track B: ML-01 Literature Review, `vessel_anomaly_v1` Export and Contract Sign-Off
+
+- **Date:** 2026-12-04 to 2026-12-05
+- **Track:** Track B — Kishakya
+- **Branches / PRs:** `feat/ml-05-anomaly-export` (PR #24, merged as `aded963`); ML-01 literature review (`9082679`, pushed directly to `main` by mistake because the local branch tracked `origin/main`; docs only, CI green; left in place with the Track A lead informed); `docs/track-b-completion` (this documentation PR)
+- **Summary of Work:**
+  - **ML-01 literature review** (`docs/03-research/ml-01-literature-review.md`): 25 references, each checked against publisher or index records; claims limited to what the abstracts state.
+  - **Export** (`src/aegismar/anomaly/export.py`, `experiments/anomaly/ml05_export_incidents.py`, 20 tests): R1 incidents in the `vessel_anomaly_v1` GeoJSON contract, from the frozen R1 model and threshold only; test days refused.
+  - **Consumer check:** after Track A merged W5-01 (PR #21) and W6-01 (PR #22), the first 2025-01-01 export was loaded with `validate_vessel_anomaly_v1` / `load_vessel_anomalies` on `main` (`5eb4edc`): 0 errors, 702 rows.
+  - **Contract review:** the Track A lead asked for exact checks (MMSI as a 9-digit string, all 19 `factor_contributions` keys, the 5 `data_quality_context` keys with `n_observations == len(observation_source_rows)`, `Z` timestamps, `id == incident_id`, metadata keys). All held on the 702 incidents; the only difference was an extra metadata key `r1_threshold`, which the consumer tolerates.
+  - **Metadata clean-up** (`2a96f01`): the CLI refuses a dirty tree (`--allow-dirty` for development), `input.path` is POSIX and `generated_utc` ends in `Z`. The re-run from the clean tree (`ml05_export/20250101_final/`, GeoJSON SHA-256 `56c8c63f…6743`) gives features identical to the first run; only the three metadata values changed.
+  - **Sign-off:** the Track A lead approved the contract ("Good to go") and merged PR #24 on 2026-12-05 (ADR-010 §9).
+- **Quality gates:** export branch at `2a96f01`: ruff, ruff format and mypy clean, 389 passed (local). `main` after PR #24 (CI run 47536702012): 580 passed, 1 skipped, 97.46% coverage; local 581 passed.
+- **Result:** Track B milestones ML-01 to ML-05 are completed. The frozen evaluation was not re-run and no frozen artefact changed.

@@ -1,7 +1,7 @@
 # Collaborative Research & Engineering Plan
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**  
-> **Document Version:** 1.1  
+> **Document Version:** 1.2 (2026-12-05: `vessel_anomaly_v1` agreed; §4.2 updated)  
 > **Lifecycle Status:** Active Collaboration & Governance Baseline  
 > **Research Team:**  
 > - **NipunaBhanuka18**: Project Lead & Geospatial Clustering Track Lead  
@@ -45,7 +45,7 @@ flowchart TD
 
     subgraph Platform ["Shared Platform Integration & Presentation"]
         ParquetContract[("Canonical Parquet Contract")]
-        AnomalyContract[("Vessel Anomaly Contract (GeoJSON, Provisional)")]
+        AnomalyContract[("Vessel Anomaly Contract (GeoJSON, vessel_anomaly_v1 agreed)")]
         DuckDBStore[("DuckDB Analytical Query Layer")]
         FastAPI["Read-Only FastAPI Service"]
         WebMap["Geospatial Dashboard (Leaflet)"]
@@ -84,7 +84,7 @@ flowchart TD
   - Transparent rule-based kinematic anomaly scoring (`aegismar.anomaly.rules`).
   - Unsupervised machine learning models: Isolation Forest, LOF, and alternative baselines (`aegismar.anomaly.models`).
   - Controlled synthetic perturbation generation and leakage-free evaluation harness (`aegismar.anomaly.evaluation`).
-  - Explainable anomaly incident output generation adhering to the provisional `vessel_anomaly_v1` GeoJSON contract.
+  - Explainable anomaly incident output generation adhering to the agreed `vessel_anomaly_v1` GeoJSON contract ([contract](../03-research/vessel-anomaly-v1-contract.md); provisional until 2026-12-05).
   - Scientific analysis, error analysis, and research documentation for the ML track ([vessel-behavior-ml.md](../03-research/vessel-behavior-ml.md)).
 
 ---
@@ -109,9 +109,10 @@ Interoperability between the two tracks is governed by two versioned contracts:
 - **Guarantee**: Rows are written in `(mmsi, timestamp_utc, source_row)` order by the ingestion cleaner; consumers must not rely on file order (the clustering loader re-sorts into its canonical total order `(timestamp_utc, mmsi, latitude, longitude, source_row)`, and Track B re-sorts per vessel per ML-02 §4.1). Quality flags provided for each ping.
 
 ### 4.2 Anomaly Output Contract (Input to Serving Layer)
-- **Specification**: `vessel_anomaly_v1` GeoJSON FeatureCollection (Provisional baseline).
-- **Schema includes**: `incident_id`, `mmsi`, `start_timestamp_utc`, `end_timestamp_utc`, `observation_source_rows`, `model_id`, `model_version`, `anomaly_score` $\in [0.0, 1.0]$, `score_semantics` (non-probabilistic index), `primary_factor`, `factor_contributions`, `data_quality_context`.
-- **Presentation**: Ingested by the DuckDB query layer and served via `GET /api/v1/anomalies` without requiring runtime model execution.
+- **Specification**: `vessel_anomaly_v1` GeoJSON FeatureCollection, **agreed by both track leads on 2026-12-05** (was a provisional baseline). Full reference: [vessel-anomaly-v1-contract.md](../03-research/vessel-anomaly-v1-contract.md).
+- **Schema includes**: `incident_id`, `mmsi`, `vessel_name`, `vessel_type`, `transceiver_class`, `start_timestamp_utc`, `end_timestamp_utc`, `observation_source_rows`, `model_id`, `model_version`, `anomaly_score` $\in [0.0, 1.0]$, `score_semantics` (non-probabilistic index), `primary_factor`, `factor_contributions`, `motion_state`, `data_quality_context`.
+- **Producer / consumer**: Track B `aegismar.anomaly.export` (PR #24) → Track A W5-01 DuckDB store (PR #21) → W6-01 API (PR #22).
+- **Presentation**: Ingested by the DuckDB query layer and served via `GET /api/v1/anomalies` without requiring runtime model execution (implemented in W5-01 / W6-01).
 
 ---
 

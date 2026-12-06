@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation - Track B Completion: `vessel_anomaly_v1` Contract Agreed, ML-01 and ML-05 Completed (2026-12-05)
+- **New:** [`docs/03-research/vessel-anomaly-v1-contract.md`](docs/03-research/vessel-anomaly-v1-contract.md), the agreed Track B → Track A incident GeoJSON contract: fields, types and nullability, factor groups, metadata, score meaning (ECDF percentiles, not probabilities), the 2025-01-01 example and how to regenerate and serve it.
+- **ADR-010 §9 (amendment):** both track leads signed off `vessel_anomaly_v1` on 2026-12-05; it is no longer provisional. The ML proposal §10.2 draft (v1.4) and the collaboration plan §4.2 (v1.2) now point to the contract page.
+- **Evidence Register v1.5:** new claim `CLM-ANO-09` (the 2025-01-01 export passes the producer and W5-01 consumer validators with 0 violations; 702 incidents, every one with a primary factor); 28 claims.
+- **Status updates:** README, START-HERE, roadmap (v2.5), milestones (v2.9; ML-01 and ML-05 acceptance checks ticked), ML onboarding guide (v1.4), system architecture §3.7 (v2.4), ML-05 results §13 and PROJECT_STATE now show **ML-01 to ML-05 completed**.
+
+### Added - Track B ML-05: `vessel_anomaly_v1` Incident Export (2026-12-04 – 2026-12-05, PR #24)
+- **Exporter** (`src/aegismar/anomaly/export.py`): merges overlapping R1-alerted windows per vessel (ML-03 §6.4 rule) into incidents with geometry, `observation_source_rows`, per-factor scores and physical values, `motion_state` and data-quality context; producer-side `validate_vessel_anomaly_v1`.
+- **CLI** (`experiments/anomaly/ml05_export_incidents.py`): uses only the frozen R1 model and threshold (SHA-256 checked), keeps the test-day firewall closed, checks the frozen DEV partition, refuses an existing output and a dirty git tree.
+- **2025-01-01 export** (commit `2a96f01`, clean): 37,932 windows scored, 2,009 alerted, 702 incidents (208 vessels). Validated by the Track A W5-01 consumer (0 errors, 702 rows loaded).
+- **Tests:** `tests/unit/test_anomaly_export.py` (20). Suite on `main` after PR #24: 581 tests (CI: 580 passed, 1 skipped), 97.46% coverage.
+
+### Documentation - Track B ML-01 Literature Review (2026-12-04, `9082679`)
+- **New:** [`docs/03-research/ml-01-literature-review.md`](docs/03-research/ml-01-literature-review.md): 25 references on AIS data limits, surveys, method families, evaluation without labels and explainability, mapped to Track B design choices.
+
 ### Documentation - Track B ML-05 Evaluation Results (2026-12-04)
 - **New:** [`docs/03-research/ml-05-evaluation-results.md`](docs/03-research/ml-05-evaluation-results.md) records the single final test-day evaluation (provenance, all ML-03 §6/§7 metrics, the §8 hypothesis tests, the negative control, limitations and reproduction commands) and summarises the stage 3 validation for comparison.
 - **Evidence Register v1.4:** `CLM-ANO-01` (H-ML1) moved from *Planned / Hypothesized* to *Experimentally Observed* with the result; new claims `CLM-ANO-06` (H-ML2 not established), `CLM-ANO-07` (clean false alarms and sensitivity at the frozen thresholds) and `CLM-ANO-08` (ML-05 automated checks); new §2.2 "Track B Evaluation Datasets" with the hashes of all four Track B days; new §4 item "Detects Injected Faults vs. Detects Real Maritime Anomalies"; 27 claims in total.
