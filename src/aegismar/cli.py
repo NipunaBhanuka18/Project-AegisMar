@@ -436,6 +436,30 @@ def handle_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cluster_input_provenance(input_path: Path, max_rows: int | None) -> dict[str, Any]:
+    """Input provenance recorded in ``clustering_summary.json`` (W7-02).
+
+    Every cluster artifact traces to the exact input file (SHA-256) and its logical content
+    (``aegismar-logical-v1`` fingerprint). A schema outside the fingerprint's supported set is
+    recorded as such instead of failing the run.
+    """
+    provenance: dict[str, Any] = {
+        "input_parquet_path": str(input_path.resolve()),
+        "input_file_sha256": compute_file_sha256(input_path),
+        "max_rows": max_rows,
+    }
+    try:
+        fingerprint = compute_content_fingerprint(input_path)
+    except TypeError as e:
+        provenance["input_content_fingerprint_sha256"] = None
+        provenance["input_content_fingerprint_error"] = str(e)
+    else:
+        provenance["input_content_fingerprint_sha256"] = fingerprint.content_fingerprint_sha256
+        provenance["input_content_fingerprint_version"] = fingerprint.content_fingerprint_version
+        provenance["input_row_count"] = fingerprint.row_count
+    return provenance
+
+
 def handle_cluster(args: argparse.Namespace) -> int:
     """Execute the ST-DBSCAN clustering subcommand (BallTree reference or H3 accelerated)."""
     provider_name = args.provider
@@ -496,7 +520,7 @@ def handle_cluster(args: argparse.Namespace) -> int:
             result=result,
             output_dir=args.output,
             overwrite=args.overwrite,
-            extra_metadata={"input_parquet_path": str(Path(args.input).resolve())},
+            extra_metadata=_cluster_input_provenance(Path(args.input), args.max_rows),
         )
     except FileNotFoundError as e:
         print(f"Error: Input file not found: {e}", file=sys.stderr)

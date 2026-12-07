@@ -158,6 +158,36 @@ def test_cli_cluster_end_to_end_and_errors(
     assert "Error: Input file not found" in capsys.readouterr().err
 
 
+def test_cli_cluster_records_input_hashes_and_tolerates_unfingerprintable_schema(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cluster summaries trace to the input file; a fingerprint TypeError is recorded, not fatal."""
+    ingest_dir = tmp_path / "ingested"
+    assert main(["ingest", "-i", str(SYNTHETIC_2025), "-o", str(ingest_dir)]) == 0
+    parquet_file = ingest_dir / "cleaned_ais.parquet"
+    args = ["cluster", "-i", str(parquet_file), "--min-samples", "2", "--max-rows", "10"]
+
+    assert main([*args, "-o", str(tmp_path / "c1")]) == 0
+    summary = json.loads((tmp_path / "c1" / "clustering_summary.json").read_text("utf-8"))
+    meta = summary["metadata"]
+    assert meta["input_file_sha256"] == compute_file_sha256(parquet_file)
+    fingerprint = compute_content_fingerprint(parquet_file)
+    assert meta["input_content_fingerprint_sha256"] == fingerprint.content_fingerprint_sha256
+    assert meta["input_row_count"] == fingerprint.row_count
+    assert meta["max_rows"] == 10
+
+    def unsupported(_: object) -> None:
+        raise TypeError("unsupported column type")
+
+    monkeypatch.setattr("aegismar.cli.compute_content_fingerprint", unsupported)
+    assert main([*args, "-o", str(tmp_path / "c2")]) == 0
+    summary = json.loads((tmp_path / "c2" / "clustering_summary.json").read_text("utf-8"))
+    meta = summary["metadata"]
+    assert meta["input_file_sha256"] == compute_file_sha256(parquet_file)
+    assert meta["input_content_fingerprint_sha256"] is None
+    assert meta["input_content_fingerprint_error"] == "unsupported column type"
+
+
 def test_cli_verify_parity_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """Test verify-parity command executes and succeeds on valid Parquet dataset."""
     ingest_dir = tmp_path / "ingest_out"
