@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added - Track A W7-02: End-to-End Pipeline Verification (2026-12-06, pending review)
+### Added - Track A W7-02: End-to-End Pipeline Verification (2026-12-06; merged 2026-12-07, PR #29 `cf445b9`)
 - **Integration tests** (`tests/integration/test_pipeline.py`): a deterministic synthetic day runs through the CLI (`ingest` → `cluster` → `anchorages`) and then the read-only API and dashboard. The tests cover determinism, BallTree/H3 equality, the offline static map, and the anomaly layer both empty (`--anomalies` omitted) and loaded from a contract-valid `vessel_anomaly_v1` fixture.
 - **Cluster provenance:** `aegismar cluster` now records the input file SHA-256, `aegismar-logical-v1` fingerprint, row count and `max_rows` in `clustering_summary.json`.
 - **Full-scale evidence** ([`docs/04-development/w7-02-e2e-verification.md`](docs/04-development/w7-02-e2e-verification.md)):
