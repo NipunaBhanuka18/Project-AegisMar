@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.12 (2026-12-06: W7-01 closed out, PR #26 and dashboard polish PR #27 merged; Track B anomaly export awaited; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
+**Document Version:** 2.13 (2026-12-06: W7-02 implemented on `feat/clu-w7-02-e2e-pipeline`, pending review; 2026-12-06: W7-01 closed out, PR #26 and dashboard polish PR #27 merged; Track B anomaly export awaited; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -378,13 +378,19 @@
 ### Milestone W7-02: End-to-End Pipeline Integration & Verification
 - **Goal:** Verify seamless data flow from raw AIS CSV through Parquet, clustering, stay-points, DuckDB, FastAPI, and UI dashboard.
 - **Estimated Hours:** 10 Hours
-- **Status:** Planned
+- **Status:** **In Progress** (implemented on `feat/clu-w7-02-e2e-pipeline`, 2026-12-06; PR review pending)
 - **Dependencies:** W7-01
 - **Planned Deliverables:**
   - End-to-end integration test suite (`tests/integration/test_pipeline.py`)
   - Verification checklist and offline static map artifact validation
+- **Delivered (pending review):**
+  - `tests/integration/test_pipeline.py`: a deterministic synthetic day run through `ingest` → `cluster` (BallTree and H3) → `anchorages` → API and dashboard. Covers `--anomalies` omitted (empty layer) and a contract-valid `vessel_anomaly_v1` fixture, plus offline static-map checks
+  - `aegismar cluster` records the input SHA-256, logical fingerprint, row count and `max_rows` in `clustering_summary.json`
+  - [`w7-02-e2e-verification.md`](w7-02-e2e-verification.md): full-scale (143,124-row) evidence and checklist. Raw CSV re-ingest is byte-identical to v1.1. The W2-01 clusters were regenerated from v1.1 (241 clusters; equal to the earlier artifact). H3 r8 parity PASS. The W4-02 outputs reproduce byte for byte. API and headless-dashboard timings are recorded
 - **Acceptance Checks:**
-  - Pipeline executes end-to-end deterministically; UI renders correctly from local API
+  - [x] Pipeline executes end-to-end deterministically (integration test; full-scale re-ingest and anchorage outputs byte-identical)
+  - [x] UI renders correctly from local API (headless Chrome over the full-scale artifacts, basemap blocked)
+  - [ ] Anomaly layer on the real 2025-01-01 `vessel_anomaly_v1` export: still awaited from Track B (W7-02 is not blocked on it)
 
 ### Milestone W8-01: Automated Benchmark Execution (10k, 50k, 100k)
 - **Goal:** Execute automated multi-trial performance benchmarks evaluating Hypothesis H1 across standardized dataset scales.

@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Track A W7-02: End-to-End Pipeline Verification (2026-12-06, pending review)
+- **Integration tests** (`tests/integration/test_pipeline.py`): a deterministic synthetic day runs through the CLI (`ingest` → `cluster` → `anchorages`) and then the read-only API and dashboard. The tests cover determinism, BallTree/H3 equality, the offline static map, and the anomaly layer both empty (`--anomalies` omitted) and loaded from a contract-valid `vessel_anomaly_v1` fixture.
+- **Cluster provenance:** `aegismar cluster` now records the input file SHA-256, `aegismar-logical-v1` fingerprint, row count and `max_rows` in `clustering_summary.json`.
+- **Full-scale evidence** ([`docs/04-development/w7-02-e2e-verification.md`](docs/04-development/w7-02-e2e-verification.md)):
+  - Raw CSV re-ingest is byte-identical to canonical v1.1 (`bdde2581…af48`).
+  - W2-01 clusters were regenerated from v1.1 (241 clusters) and equal the earlier artifact.
+  - Full-scale H3 r8 parity PASS.
+  - W4-02 outputs reproduce byte for byte.
+  - API timings and a headless-dashboard render are recorded. The real Track B export is still awaited.
+
 ### Documentation - Track B Completion: `vessel_anomaly_v1` Contract Agreed, ML-01 and ML-05 Completed (2026-12-05)
 - **New:** [`docs/03-research/vessel-anomaly-v1-contract.md`](docs/03-research/vessel-anomaly-v1-contract.md), the agreed Track B → Track A incident GeoJSON contract: fields, types and nullability, factor groups, metadata, score meaning (ECDF percentiles, not probabilities), the 2025-01-01 example and how to regenerate and serve it.
 - **ADR-010 §9 (amendment):** both track leads signed off `vessel_anomaly_v1` on 2026-12-05; it is no longer provisional. The ML proposal §10.2 draft (v1.4) and the collaboration plan §4.2 (v1.2) now point to the contract page.

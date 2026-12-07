@@ -45,6 +45,7 @@ flowchart TD
   - **Parquet Round-Trip**: Verifies schema fidelity, column types, and null handling between Python dataclasses and Parquet disk storage.
   - **DuckDB SQL Aggregation**: Verifies that analytical queries return identical results to in-memory PyArrow computations.
   - **FastAPI Endpoints**: Uses `httpx.AsyncClient` / `TestClient` to test HTTP status codes, GeoJSON response structures, and read-only query parameters.
+  - **End-to-End Pipeline (W7-02)**: `tests/integration/test_pipeline.py` writes a deterministic synthetic AIS day to `tmp_path` and runs it through the CLI (`ingest` → `cluster` → `anchorages`) and then the read-only API and dashboard. It checks run-to-run determinism, cluster input provenance, BallTree/H3 equality, the offline static map, and the anomaly layer both empty and loaded from a contract-valid `vessel_anomaly_v1` fixture. Full-scale evidence: [w7-02-e2e-verification.md](w7-02-e2e-verification.md).
 
 ### Tier 3: Independent Test Oracles
 - Algorithmic correctness is verified against an **independent test oracle**:
