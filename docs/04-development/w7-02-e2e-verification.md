@@ -2,7 +2,7 @@
 
 **Milestone:** W7-02 End-to-End Pipeline Integration & Verification ([milestones.md](milestones.md))  
 **Run date:** 2026-12-06 (UTC 13:16–13:19, local workstation, Windows 11, Python 3.11.9 via `uv`)  
-**Branch / base:** `feat/clu-w7-02-e2e-pipeline` from `main` `13e70c0` (PR #28). The full-scale run used the working tree with one uncommitted change: the `cluster` input-provenance fields in `src/aegismar/cli.py` (§2). No other code differed from `13e70c0`.  
+**Branch / base:** `feat/clu-w7-02-e2e-pipeline` from `main` `13e70c0` (PR #28). The full-scale run used the working tree with one uncommitted change: the `cluster` input-provenance fields in `src/aegismar/cli.py` (§2). No other code differed from `13e70c0`. That change was committed as `df83d01` and merged into `main` in PR #29 (`cf445b9`, 2026-12-07).  
 **Outputs:** `experiments/outputs/w7_02_e2e/` (git-ignored, never committed; hashes in §3).
 
 ## 1. Scope
