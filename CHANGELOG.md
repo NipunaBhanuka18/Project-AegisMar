@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Track A W8-01: Automated Benchmark Harness and First Full Run (2026-12-07, pending review)
+- **Harness** (`src/aegismar/benchmarking/w8_01.py`, runner `experiments/benchmarks/w8_01_benchmark.py`): multi-trial timing of the v1.1 pipeline stages (`ingest`, `fingerprint`, `cluster`, `anchorages`, store build) with per-run output hashing and a `tracemalloc` pass, plus in-process read-only API latency (median/p95/min/max). H1 is measured with the unchanged locked W3-02 harness, extended with an exact paired sign-flip p-value and a Holm-adjusted confirmatory family.
+- **Tests** (`tests/integration/test_w8_01_benchmark.py`): statistics, configuration guards, a synthetic end-to-end run and the runner.
+- **Results** ([`docs/04-development/w8-01-benchmark-results.md`](docs/04-development/w8-01-benchmark-results.md)):
+  - All 8 integrity checks passed.
+  - H3 r8 vs BallTree total time is 0.754× / 0.900× / 0.957× / **1.067×** at 10k / 50k / 100k / full, all Holm-significant.
+  - The host ran on battery, so absolute times are about 2× slower than W3-02. A clean-SHA re-run on AC power is pending.
+- **`vessel_anomaly_v1` export received:** the 2025-01-01 file matches the contract (SHA-256 `56c8c63f…6743`, 702 incidents / 208 vessels, 0 consumer and producer violations), and `aegismar serve --anomalies` serves it.
+
 ### Added - Track A W7-02: End-to-End Pipeline Verification (2026-12-06; merged 2026-12-07, PR #29 `cf445b9`)
 - **Integration tests** (`tests/integration/test_pipeline.py`): a deterministic synthetic day runs through the CLI (`ingest` → `cluster` → `anchorages`) and then the read-only API and dashboard. The tests cover determinism, BallTree/H3 equality, the offline static map, and the anomaly layer both empty (`--anomalies` omitted) and loaded from a contract-valid `vessel_anomaly_v1` fixture.
 - **Cluster provenance:** `aegismar cluster` now records the input file SHA-256, `aegismar-logical-v1` fingerprint, row count and `max_rows` in `clustering_summary.json`.
