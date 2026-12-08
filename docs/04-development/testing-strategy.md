@@ -46,6 +46,7 @@ flowchart TD
   - **DuckDB SQL Aggregation**: Verifies that analytical queries return identical results to in-memory PyArrow computations.
   - **FastAPI Endpoints**: Uses `httpx.AsyncClient` / `TestClient` to test HTTP status codes, GeoJSON response structures, and read-only query parameters.
   - **End-to-End Pipeline (W7-02)**: `tests/integration/test_pipeline.py` writes a deterministic synthetic AIS day to `tmp_path` and runs it through the CLI (`ingest` → `cluster` → `anchorages`) and then the read-only API and dashboard. It checks run-to-run determinism, cluster input provenance, BallTree/H3 equality, the offline static map, and the anomaly layer both empty and loaded from a contract-valid `vessel_anomaly_v1` fixture. Full-scale evidence: [w7-02-e2e-verification.md](w7-02-e2e-verification.md).
+  - **W8-01 Benchmark Harness**: `tests/integration/test_w8_01_benchmark.py` checks the exact paired sign-flip p-value, the Holm adjustment and the latency percentiles. It checks the configuration guards, including that `work_dir` may never lie inside an input directory. It runs the whole harness (stages, `tracemalloc` pass, API, W3-02 H1 phase) on the W7-02 synthetic day and requires that outputs match the references and that inputs are unchanged. It also covers the runner's overwrite and missing-input handling. Results of the real run are in [w8-01-benchmark-results.md](w8-01-benchmark-results.md).
 
 ### Tier 3: Independent Test Oracles
 - Algorithmic correctness is verified against an **independent test oracle**:

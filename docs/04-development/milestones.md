@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.14 (2026-12-07: W7-02 completed, PR #29 `cf445b9` merged; next gate W8-01; Track B anomaly export still awaited; 2026-12-06: W7-02 implemented on `feat/clu-w7-02-e2e-pipeline`; 2026-12-06: W7-01 closed out, PR #26 and dashboard polish PR #27 merged; Track B anomaly export awaited; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
+**Document Version:** 2.15 (2026-12-07: W8-01 harness implemented and first full run recorded on `feat/bench-w8-01-benchmarks`, pending review; real `vessel_anomaly_v1` export received and verified; 2026-12-07: W7-02 completed, PR #29 `cf445b9` merged; next gate W8-01; Track B anomaly export still awaited; 2026-12-06: W7-02 implemented on `feat/clu-w7-02-e2e-pipeline`; 2026-12-06: W7-01 closed out, PR #26 and dashboard polish PR #27 merged; Track B anomaly export awaited; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -35,7 +35,7 @@
 | **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | **Completed** | W5-01 |
 | **W7-01** | Week 7 | Interactive Geospatial Web Map Dashboard | 15 h | **Completed** (PR #26) | W6-01 |
 | **W7-02** | Week 7 | End-to-End Pipeline Integration & Verification | 10 h | **Completed** (PR #29) | W7-01 |
-| **W8-01** | Week 8 | Automated Benchmark Execution (10k, 50k, 100k) | 15 h | Planned | W7-02 |
+| **W8-01** | Week 8 | Automated Benchmark Execution (10k, 50k, 100k) | 15 h | In Progress | W7-02 |
 | **W8-02** | Week 8 | Reproducibility Package, Final Audit & Thesis Report | 10 h | Planned | W8-01 |
 
 > **Week 3 (Track A) complete — 2026-11-28.** W3-01, W3-01A, W3-01B, W3-02A and W3-02 are complete. Next gate: Week 4, W4-01 (stay-point extraction and berth polygon exclusion), then W4-02 (anchorage dwell and utilization analytics).
@@ -373,7 +373,7 @@
   - [ ] Map renders 100k+ points smoothly: not yet measured. The dashboard draws one hull or centroid per cluster (not raw points) with Leaflet's canvas renderer. W7-02 rendered the full-scale v1.1 outputs (241 clusters from 143,124 rows) in headless Chrome; smoothness on a real browser and GPU is still not measured
   - [x] Empty anomaly layer: without `--anomalies` the API serves a valid empty collection and the dashboard shows the "no export loaded" notice
   - [x] Browser retest of basemap off, the dark/light toggle and the outer maritime background (user-reported, 2026-12-06)
-  - [ ] Anomaly layer on the real 2025-01-01 export: the real `vessel_anomaly_v1` export for 2025-01-01 (702 incidents, GeoJSON SHA-256 `56c8c63f…6743`) is awaited from Track B. It is not on the Track A workstation and cannot be generated there: the exporter needs the DEV day `data/processed/lalb_20250108/cleaned_ais.parquet` and the frozen R1 artefacts in `experiments/outputs/anomaly/ml05_validation/`, neither of which is present
+  - [x] Anomaly layer on the real 2025-01-01 export: received from Track B on 2026-12-07 (702 incidents, GeoJSON SHA-256 `56c8c63f…6743`, 0 consumer and producer violations) and served over the API ([W8-01 results §5](w8-01-benchmark-results.md#5-vessel_anomaly_v1-export-track-b-2025-01-01)); the dashboard was not re-checked in a browser
   - Deferred: a vessel-track layer (no track endpoint exists in the W6-01 API)
   - Carried into W7-02: the local W2-01 cluster artifact predates v1.1 (2025-01-01) and records no input hash; W7-02 regenerates it from v1.1
 
@@ -392,18 +392,26 @@
 - **Acceptance Checks:**
   - [x] Pipeline executes end-to-end deterministically (integration test; full-scale re-ingest and anchorage outputs byte-identical)
   - [x] UI renders correctly from local API (headless Chrome over the full-scale artifacts, basemap blocked)
-  - [ ] Anomaly layer on the real 2025-01-01 `vessel_anomaly_v1` export: still awaited from Track B (W7-02 is not blocked on it)
+  - [x] Anomaly layer on the real 2025-01-01 `vessel_anomaly_v1` export: received 2026-12-07 (SHA-256 `56c8c63f…6743`, 702 incidents / 208 vessels, 0 violations) and served by `aegismar serve --anomalies` over the v1.1 artifacts ([W8-01 results §5](w8-01-benchmark-results.md#5-vessel_anomaly_v1-export-track-b-2025-01-01))
 
 ### Milestone W8-01: Automated Benchmark Execution (10k, 50k, 100k)
 - **Goal:** Execute automated multi-trial performance benchmarks evaluating Hypothesis H1 across standardized dataset scales.
 - **Estimated Hours:** 15 Hours
-- **Status:** Planned
+- **Status:** **In Progress** (harness implemented and first full run recorded on `feat/bench-w8-01-benchmarks`, 2026-12-07; PR review pending; re-run on AC power from a clean commit before thesis use)
 - **Dependencies:** W7-02
 - **Planned Deliverables:**
   - Multi-trial automated benchmark harness emitting structured JSON records
   - Empirical tables and charts comparing BallTree vs. H3 runtime, memory, and indexing overhead
+- **Delivered (pending review):**
+  - `src/aegismar/benchmarking/w8_01.py` and `experiments/benchmarks/w8_01_benchmark.py`: one run times the v1.1 pipeline stages (`ingest`, `fingerprint`, `cluster`, `anchorages`, store build; 1 warm-up + 10 trials, output hashes checked every run, `tracemalloc` pass), the read-only API (50 requests per route, median/p95/min/max) and H1 through the unchanged locked W3-02 harness with an exact paired sign-flip p-value (confirmatory family: r8 total time at every scale, Holm-adjusted)
+  - `tests/integration/test_w8_01_benchmark.py`: statistics, configuration guards, a synthetic end-to-end run and the runner
+  - [`w8-01-benchmark-results.md`](w8-01-benchmark-results.md): first full run (2026-12-07; all 8 integrity checks passed). H3 r8 is slower than BallTree at 10k/50k/100k and faster at full scale (1.067×, Holm p = 0.0078). The host ran on battery, so absolute times are about 2× slower than W3-02
 - **Acceptance Checks:**
-  - 10 deterministic trials executed per scale; p-values and confidence intervals recorded; zero fabricated numbers
+  - [x] 10 trials per scale (10k, 50k, 100k, full), each with identical outputs across runs and parity with BallTree
+  - [x] p-values (exact paired sign-flip, Holm-adjusted confirmatory family) and 95% confidence intervals recorded
+  - [x] Zero fabricated numbers: every figure in the results doc is copied from the git-ignored result record
+  - [ ] Evidence-grade run from a clean committed SHA on AC power (the first run was `git_dirty` and on battery)
+  - [ ] Charts: tables only so far; figures are part of W8-02
 
 ### Milestone W8-02: Reproducibility Package, Final Audit & Thesis Report
 - **Goal:** Package the complete repository for one-command independent verification, conduct code audit, and finalize thesis documentation.
