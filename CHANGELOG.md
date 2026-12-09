@@ -10,13 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added - Track A W8-01: Automated Benchmark Harness and First Full Run (2026-12-07, pending review)
+### Documentation - Track A W8-01 Completed: Evidence-Grade Benchmark Results (2026-12-09)
+- **Primary run** ([`docs/04-development/w8-01-benchmark-results.md`](docs/04-development/w8-01-benchmark-results.md)), run by Kishakya:
+  - **Provenance:** `main` `e324f74` (PR #31 merge), `git_dirty: false`. Run on 2026-12-09, 2,167.57 s, exit 0, all 8 integrity checks passed.
+  - **Host:** Windows-10-10.0.26300, Intel64 Family 6 Model 154, 16 logical CPUs, CPython 3.11.9. AC power is operator-reported; the record does not include the power state.
+  - **Pipeline stages (median):** `ingest` 3.13 s, `fingerprint` 0.73 s, `cluster` 25.83 s, `anchorages` 1.86 s, store build 0.25 s.
+  - **API:** start-up 0.278 s; medians from 2.46 ms (`/`) to 131.08 ms (cluster hulls); every data route returns `405` on POST.
+  - **H1 (H3 r8 vs BallTree, total time, per-trial speedup with Holm p):** 0.886× at 10k (p 0.0078), 0.992× at 50k (p 0.0938, not significant), **1.141×** at 100k (p 0.0078) and **1.266×** at full scale (p 0.0078). ARI = 1.0 and 0 fallbacks at every scale. Sensitivity: r7 is slower at every scale; r9 is faster only at full scale (1.051×).
+  - **References:** the W7-02 references regenerated on the primary host are byte-identical to the Track A copies. `ingest/manifest.json` is host-specific and is not compared.
+- **Secondary run kept for comparison:** the 2026-12-07 run (AMD host, battery, `b64ef4f` + uncommitted harness, 7,807 s). H3 r8 also wins at full scale there (1.067×), but BallTree is still faster at 100k. The crossover scale depends on the host, and it follows the query-and-prune ratio rather than index build time.
+- **Status:** W8-01 is marked **Completed** in the results doc, milestones (v2.16), testing strategy, README and PROJECT_STATE. Charts move to W8-02. Next gate: W8-02.
+
+### Added - Track A W8-01: Automated Benchmark Harness and First Full Run (2026-12-07; merged 2026-12-08, PR #31 `e324f74`)
 - **Harness** (`src/aegismar/benchmarking/w8_01.py`, runner `experiments/benchmarks/w8_01_benchmark.py`): multi-trial timing of the v1.1 pipeline stages (`ingest`, `fingerprint`, `cluster`, `anchorages`, store build) with per-run output hashing and a `tracemalloc` pass, plus in-process read-only API latency (median/p95/min/max). H1 is measured with the unchanged locked W3-02 harness, extended with an exact paired sign-flip p-value and a Holm-adjusted confirmatory family.
 - **Tests** (`tests/integration/test_w8_01_benchmark.py`): statistics, configuration guards, a synthetic end-to-end run and the runner.
 - **Results** ([`docs/04-development/w8-01-benchmark-results.md`](docs/04-development/w8-01-benchmark-results.md)):
   - All 8 integrity checks passed.
   - H3 r8 vs BallTree total time is 0.754× / 0.900× / 0.957× / **1.067×** at 10k / 50k / 100k / full, all Holm-significant.
-  - The host ran on battery, so absolute times are about 2× slower than W3-02. A clean-SHA re-run on AC power is pending.
+  - The host ran on battery, so absolute times are about 2× slower than W3-02. A clean-SHA re-run on AC power is pending. It was done on 2026-12-09; see the entry above.
 - **`vessel_anomaly_v1` export received:** the 2025-01-01 file matches the contract (SHA-256 `56c8c63f…6743`, 702 incidents / 208 vessels, 0 consumer and producer violations), and `aegismar serve --anomalies` serves it.
 
 ### Added - Track A W7-02: End-to-End Pipeline Verification (2026-12-06; merged 2026-12-07, PR #29 `cf445b9`)
