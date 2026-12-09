@@ -1,7 +1,7 @@
 # Project AegisMar — Live State Pointer
 
 > **Dated Snapshot — Verify Before Acting**
-> Last verified: `2026-12-07` | Verified `main` / `origin/main` SHA: `cf445b92903f8c5782cd3530e4a38df44a13e62c` (PR #29 merged)
+> Last verified: `2026-12-09` | Verified `main` / `origin/main` SHA: `e324f7476781ea4d8e72b2a5d97d932a222351b8` (PR #31 merged)
 > Re-check `git status`, `origin/main`, open PRs, reviews, and checks at the start of every session. Update this file only on milestone completion or PR merges.
 
 ## Authoritative Documentation
@@ -15,6 +15,7 @@
 - Track B specs: `docs/03-research/vessel-behavior-ml.md`, `docs/03-research/ml-02-feature-spec.md`, `docs/03-research/ml-03-evaluation-protocol.md` (frozen v1.2)
 - Track B results: `docs/03-research/ml-05-evaluation-results.md` (ML-05 single final test-day evaluation, 2026-12-04), `docs/03-research/ml-01-literature-review.md` (ML-01)
 - Track B → Track A output contract: `docs/03-research/vessel-anomaly-v1-contract.md` (`vessel_anomaly_v1`, agreed 2026-12-05; ADR-010 §9)
+- W8-01 benchmark: `docs/04-development/w8-01-benchmark-results.md` (primary run 2026-12-09 at `e324f74`; Dec 7 battery run kept as a host-dependence comparison)
 - Quality gates: `docs/04-development/testing-strategy.md`
 
 ## Current Baseline
@@ -33,11 +34,12 @@
   - `W6-01` read-only FastAPI service and `aegismar serve` (PR #22 `c32d5e9`).
   - `W7-01` interactive geospatial map dashboard at `/` (PR #26 `14c56c1`) and its basemap, rendering, contract-copy and theme polish (PR #27 `91db33d`), both merged 2026-12-06.
   - `W7-02` end-to-end pipeline integration tests and cluster input provenance (PR #29 `cf445b9`, merged 2026-12-07).
+  - `W8-01` benchmark harness, first full run and anomaly export verification (PR #31 `e324f74`, merged 2026-12-08). The evidence-grade run from `e324f74` (2026-12-09) completes W8-01.
 - **Merged Track B:** `ML-01` profiling (PR #2 `87b9845`), `ML-02` feature spec (PR #3 `c4b9344`), `ML-03` evaluation protocol (PR #4 `b26b319`; amended to v1.2 in PR #13 `379ec16`), Track B doc sync (PR #5 `c088ee4`), `ML-04` trajectory features (PR #6 `95b7e50`), `ML-01` literature review (`9082679`, pushed directly to `main`), `ML-05` detectors, perturbation harness and test-day evaluation (PR #12 `7dd6053`), `ML-05` evaluation results docs (PR #19 `7adeaa2`), `ML-05` `vessel_anomaly_v1` incident export (PR #24 `aded963`), Track B completion docs and ADR-010 contract sign-off (PR #25 `6ee95b4`). **All Track B milestones ML-01 to ML-05 are completed.**
-- **Merged shared/docs:** agent continuity (PR #7 `dea008a`), canonical dataset v1.1 reconciliation and safe ingest commands (PR #11 `f7c475b`), post-W6-01 status sync (PR #23 `5eb4edc`), W7-01 close-out sync (PR #28 `13e70c0`).
-- **Merged PRs:** #1–#29.
-- **Open PRs:** Check GitHub live. As of `2026-12-07`: none open before this W7-02 close-out doc sync (branch `docs/w7-02-closeout-sync`), which is opened as a PR. PR #12 was merged with a merge commit, so the freeze commit `9ee56b4` (tag `ml05-freeze-v1`) stays in history.
-- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 47855650558, `cf445b9`, 2026-12-07): **success**, 642 passed and 2 skipped (644 tests), 97.62% coverage. The two skipped tests need local data (AIS development day, real W2-01 / W4-02 artifacts). Local run on `main` at `cf445b9`: 644 passed, 97.62% coverage.
+- **Merged shared/docs:** agent continuity (PR #7 `dea008a`), canonical dataset v1.1 reconciliation and safe ingest commands (PR #11 `f7c475b`), post-W6-01 status sync (PR #23 `5eb4edc`), W7-01 close-out sync (PR #28 `13e70c0`), W7-02 close-out sync (PR #30 `b64ef4f`).
+- **Merged PRs:** #1–#31.
+- **Open PRs:** Check GitHub live. As of `2026-12-09`: none open before this W8-01 close-out doc sync (branch `docs/w8-01-final-benchmark-results`). PR #12 was merged with a merge commit, so the freeze commit `9ee56b4` (tag `ml05-freeze-v1`) stays in history.
+- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 48075495981, `e324f74`, 2026-12-08): **success**. In CI, two tests are skipped because they need local data (AIS development day, real W2-01 / W4-02 artifacts). Local run of the docs-only branch on top of `e324f74` (2026-12-09): 671 passed, 97.71% coverage.
 
 ## Dataset Provenance (LA/LB San Pedro Bay, NOAA 2025-01-01)
 - **Raw extract (`data/raw/sample_lalb_20250101.csv`):** Verified SHA-256 `42e4f766feb98b20e98124685137bcc2be16a20c06dda46e33f415f0b281eac8` (143,156 rows).
@@ -85,7 +87,16 @@
   - Awaited from Track B: the real `vessel_anomaly_v1` export for 2025-01-01 (702 incidents, GeoJSON SHA-256 `56c8c63f…6743`) is awaited from Track B. It is not on the Track A workstation and cannot be generated there: the exporter needs the DEV day `data/processed/lalb_20250108/cleaned_ais.parquet` and the frozen R1 artefacts in `experiments/outputs/anomaly/ml05_validation/`, neither of which is present. Once received, serve it with `aegismar serve --anomalies <path>/vessel_anomaly_v1.geojson`; the consumer validator checks it at load (`503` with the reason if it fails).
   - Known artifact gap: the local W2-01 cluster artifact (`experiments/outputs/w2_01_lalb_balltree/cluster_assignments.parquet`, 2026-11-18, 143,124 input rows) was produced from the 2025-01-01 v1.0 Parquet, before v1.1, and records no input hash. Clustering inputs are bit-identical between v1.0 and v1.1, but W7-02 regenerates clusters from v1.1 so every layer traces to `bdde2581…af48`. The W4-02 anchorage outputs already record the v1.1 hash.
 - **W7-02 (PR #29 `cf445b9`, merged 2026-12-07; `main` CI run 47855650558 passed):** `tests/integration/test_pipeline.py` (11 deterministic tests over a synthetic day: `ingest` → `cluster` (BallTree and H3) → `anchorages` → read-only API and dashboard, with `--anomalies` omitted and with a synthetic contract-valid `vessel_anomaly_v1` fixture). `aegismar cluster` now records the input SHA-256, logical fingerprint, row count and `max_rows` in `clustering_summary.json`. Full-scale evidence in `docs/04-development/w7-02-e2e-verification.md`: raw CSV re-ingest is byte-identical to v1.1; the W2-01 clusters were regenerated from v1.1 with the input hash recorded (241 clusters, table-equal to the earlier artifact), which closes the W7-01 artifact gap; H3 r8 full-scale parity PASS; W4-02 outputs reproduce byte for byte; API and headless-dashboard timings are single-run smoke records, not performance claims.
-- **Still open after W7-02:** the anomaly layer on the real 2025-01-01 Track B export (not on this workstation), and dashboard smoothness on a real browser and GPU (not measured). Not implemented: vessel-track layer (no API endpoint).
+- **Still open after W7-02:** dashboard smoothness on a real browser and GPU (not measured). Not implemented: vessel-track layer (no API endpoint). The real 2025-01-01 Track B export was received on 2026-12-07 and is served by the API (W8-01 results §5); the dashboard was not re-checked in a browser.
+
+## Week 8 Progress (Track A)
+- **W8-01 (completed 2026-12-09):** harness `aegismar.benchmarking.w8_01` and runner `experiments/benchmarks/w8_01_benchmark.py` (PR #31 `e324f74`).
+- **Primary run (Kishakya):**
+  - Provenance: `main` `e324f74`, `git_dirty: false`. Host: Windows-10-10.0.26300, Intel64 Family 6 Model 154, 16 logical CPUs, CPython 3.11.9. AC power is operator-reported and not recorded in the JSON or log.
+  - Run: 2,167.57 s, exit 0, all 8 integrity checks passed. Served anomaly export `56c8c63f…6743`.
+  - H3 r8 vs BallTree (total time, Holm-adjusted): 0.886× at 10k, 0.992× at 50k (not significant), **1.141×** at 100k, **1.266×** at full scale. ARI = 1.0 and 0 fallbacks.
+- **Secondary run (2026-12-07):** AMD host on battery, `b64ef4f` + uncommitted harness, 7,807 s. H3 r8 wins only at full scale (1.067×), so the crossover scale depends on the host. Use its ratios for comparison only, never its absolute seconds.
+- **Records:** both result records are git-ignored and stay untracked. Kisha's files are at `experiments/outputs/w8_01_benchmark_results.json` and `w8_01_run.log.txt`; the Dec 7 files are in `experiments/outputs/w8_01/`.
 
 ## Track B Completion Summary (2026-12-05)
 - **ML-05 evaluation (PR #12):** single final test-day evaluation run 2026-12-04 at `f614fc3`: H-ML1 supported, H-ML2 not established. Never re-run (ML-03 §3.4). Datasets and hashes: `evidence-register.md` §2.2.
@@ -94,6 +105,6 @@
 - **ML-01 (`9082679`):** literature review, 25 references.
 
 ## Active Next Gate
-1. **Track A — Week 8:** `W7-01` (PR #26, PR #27) and `W7-02` (PR #29) are closed out. Next is `W8-01` automated benchmark execution (10k / 50k / 100k; multi-trial BallTree vs H3 runtime, memory and indexing overhead on canonical v1.1, building on the locked W3-02 protocol). Multi-scale benchmark runs need explicit approval in the W8-01 task prompt.
-2. **Carried item:** the anomaly layer on the 2025-01-01 export once Track B supplies it (`aegismar serve --anomalies <export>`; scores are relative indices, not probabilities). W8-01 does not depend on it.
+1. **Track A — Week 8:** `W8-01` is completed (PR #31 and the 2026-12-09 evidence-grade run). Next is `W8-02`: reproducibility package, final audit and thesis report, including charts for the W8-01 tables. State H1 as host-dependent: the crossover scale moved between the two hosts. Benchmark re-runs need explicit approval in the task prompt.
+2. **Carried item:** a real-browser check of the dashboard's anomaly layer on the 2025-01-01 export. The API already serves the export (`aegismar serve --anomalies <export>`); its scores are relative indices, not probabilities.
 3. **Track B:** all planned milestones are complete. Any further work (new export days, contract changes) needs agreement under ADR-010.

@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.15 (2026-12-07: W8-01 harness implemented and first full run recorded on `feat/bench-w8-01-benchmarks`, pending review; real `vessel_anomaly_v1` export received and verified; 2026-12-07: W7-02 completed, PR #29 `cf445b9` merged; next gate W8-01; Track B anomaly export still awaited; 2026-12-06: W7-02 implemented on `feat/clu-w7-02-e2e-pipeline`; 2026-12-06: W7-01 closed out, PR #26 and dashboard polish PR #27 merged; Track B anomaly export awaited; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
+**Document Version:** 2.16 (2026-12-09: W8-01 completed: primary run at `main` `e324f74`, clean, AC power (operator-reported); next gate W8-02; 2026-12-07: W8-01 harness implemented and first full run recorded on `feat/bench-w8-01-benchmarks`, pending review; real `vessel_anomaly_v1` export received and verified; 2026-12-07: W7-02 completed, PR #29 `cf445b9` merged; next gate W8-01; Track B anomaly export still awaited; 2026-12-06: W7-02 implemented on `feat/clu-w7-02-e2e-pipeline`; 2026-12-06: W7-01 closed out, PR #26 and dashboard polish PR #27 merged; Track B anomaly export awaited; 2026-12-05: W7-01 dashboard implemented; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported (PR #24); 2026-12-05: W6-01 completed; 2026-12-05: W5-01 completed; 2026-12-04: W4-02 completed; ML-03 v1.1/v1.2 amendments recorded; ML-05 evaluation completed)  
 **Status:** Collaborative Dual-Track Milestone Architecture  
 **Research Tracks & Capacity:**  
 - **Track A (Maritime Traffic & Geospatial Clustering Lead):** NipunaBhanuka18 (200 Hours across 8 Weeks, 25 Hours/Week)  
@@ -35,7 +35,7 @@
 | **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | **Completed** | W5-01 |
 | **W7-01** | Week 7 | Interactive Geospatial Web Map Dashboard | 15 h | **Completed** (PR #26) | W6-01 |
 | **W7-02** | Week 7 | End-to-End Pipeline Integration & Verification | 10 h | **Completed** (PR #29) | W7-01 |
-| **W8-01** | Week 8 | Automated Benchmark Execution (10k, 50k, 100k) | 15 h | In Progress | W7-02 |
+| **W8-01** | Week 8 | Automated Benchmark Execution (10k, 50k, 100k) | 15 h | **Completed** (PR #31) | W7-02 |
 | **W8-02** | Week 8 | Reproducibility Package, Final Audit & Thesis Report | 10 h | Planned | W8-01 |
 
 > **Week 3 (Track A) complete — 2026-11-28.** W3-01, W3-01A, W3-01B, W3-02A and W3-02 are complete. Next gate: Week 4, W4-01 (stay-point extraction and berth polygon exclusion), then W4-02 (anchorage dwell and utilization analytics).
@@ -49,6 +49,8 @@
 > **W7-01 (Track A) complete — 2026-12-05 (merged in PR #26 `14c56c1`; basemap, rendering, contract-copy and theme polish merged in PR #27 `91db33d`; both 2026-12-06).** The real `vessel_anomaly_v1` export is still awaited from Track B, and W7-02 regenerates the W2-01 clusters from v1.1. The zero-build-step map dashboard is served by `aegismar serve` at `/`. Next gate: W7-02 (end-to-end pipeline integration and verification).
 
 > **W7-02 (Track A) complete — 2026-12-07 (merged in PR #29 `cf445b9`; `main` CI run 47855650558 passed).** The pipeline runs end to end from the raw CSV to the dashboard, the W2-01 clusters are regenerated from v1.1 with the input hash recorded, and full-scale parity and API timings are recorded in [`w7-02-e2e-verification.md`](w7-02-e2e-verification.md). The real `vessel_anomaly_v1` export is still awaited from Track B; W8-01 does not depend on it. Next gate: W8-01 (automated benchmark execution).
+
+> **W8-01 (Track A) complete — 2026-12-09.** The harness was merged in PR #31 (`e324f74`). The evidence-grade run was made from that clean merge commit on AC power (operator-reported) on 2026-12-09: 2,167.57 s, exit 0, all 8 integrity checks passed. H3 r8 vs BallTree (total time, Holm-adjusted) is 0.886× at 10k, parity at 50k (not significant), 1.141× at 100k and **1.266×** at full scale, with exactness preserved. An earlier battery-powered run on another host is kept for comparison: it shows the crossover scale depends on the host. See [`w8-01-benchmark-results.md`](w8-01-benchmark-results.md). Next gate: W8-02 (reproducibility package, final audit and thesis report).
 
 ---
 
@@ -397,21 +399,22 @@
 ### Milestone W8-01: Automated Benchmark Execution (10k, 50k, 100k)
 - **Goal:** Execute automated multi-trial performance benchmarks evaluating Hypothesis H1 across standardized dataset scales.
 - **Estimated Hours:** 15 Hours
-- **Status:** **In Progress** (harness implemented and first full run recorded on `feat/bench-w8-01-benchmarks`, 2026-12-07; PR review pending; re-run on AC power from a clean commit before thesis use)
+- **Status:** **Completed** (2026-12-09; harness merged in PR #31 `e324f74`; evidence-grade run from that clean commit on AC power, operator-reported)
 - **Dependencies:** W7-02
 - **Planned Deliverables:**
   - Multi-trial automated benchmark harness emitting structured JSON records
   - Empirical tables and charts comparing BallTree vs. H3 runtime, memory, and indexing overhead
-- **Delivered (pending review):**
+- **Delivered:**
   - `src/aegismar/benchmarking/w8_01.py` and `experiments/benchmarks/w8_01_benchmark.py`: one run times the v1.1 pipeline stages (`ingest`, `fingerprint`, `cluster`, `anchorages`, store build; 1 warm-up + 10 trials, output hashes checked every run, `tracemalloc` pass), the read-only API (50 requests per route, median/p95/min/max) and H1 through the unchanged locked W3-02 harness with an exact paired sign-flip p-value (confirmatory family: r8 total time at every scale, Holm-adjusted)
   - `tests/integration/test_w8_01_benchmark.py`: statistics, configuration guards, a synthetic end-to-end run and the runner
-  - [`w8-01-benchmark-results.md`](w8-01-benchmark-results.md): first full run (2026-12-07; all 8 integrity checks passed). H3 r8 is slower than BallTree at 10k/50k/100k and faster at full scale (1.067×, Holm p = 0.0078). The host ran on battery, so absolute times are about 2× slower than W3-02
+  - [`w8-01-benchmark-results.md`](w8-01-benchmark-results.md): the primary run (2026-12-09, `main` `e324f74`, `git_dirty: false`, Intel host, AC power as reported by the operator; 2,167.57 s; all 8 integrity checks passed). H3 r8 vs BallTree, total time, per-trial speedup with Holm p: 0.886× at 10k (p 0.0078), 0.992× at 50k (p 0.0938, not significant), **1.141×** at 100k (p 0.0078) and **1.266×** at full scale (p 0.0078). ARI = 1.0 and 0 fallbacks at every scale
+  - The 2026-12-07 run (AMD host, battery, `b64ef4f` + uncommitted harness, 7,807 s) is kept as a secondary comparison. There, H3 r8 also wins at full scale (1.067×) but the crossover lies above 100k. H1 timings therefore depend on the host (results §4.5)
 - **Acceptance Checks:**
   - [x] 10 trials per scale (10k, 50k, 100k, full), each with identical outputs across runs and parity with BallTree
   - [x] p-values (exact paired sign-flip, Holm-adjusted confirmatory family) and 95% confidence intervals recorded
-  - [x] Zero fabricated numbers: every figure in the results doc is copied from the git-ignored result record
-  - [ ] Evidence-grade run from a clean committed SHA on AC power (the first run was `git_dirty` and on battery)
-  - [ ] Charts: tables only so far; figures are part of W8-02
+  - [x] Zero fabricated numbers: every figure in the results doc is copied from the git-ignored result records
+  - [x] Evidence-grade run from a clean committed SHA on AC power (2026-12-09, `e324f74`, `git_dirty: false`; AC power operator-reported, not recorded in the JSON or log)
+  - Charts: moved to W8-02. W8-01 delivers tables only
 
 ### Milestone W8-02: Reproducibility Package, Final Audit & Thesis Report
 - **Goal:** Package the complete repository for one-command independent verification, conduct code audit, and finalize thesis documentation.
@@ -421,6 +424,7 @@
 - **Planned Deliverables:**
   - One-command reproduction script
   - Final research thesis and empirical evaluation report
+  - Charts for the W8-01 benchmark tables (W8-01 delivered tables only)
   - Clean working tree verification and GitHub release tag
 - **Acceptance Checks:**
   - External reviewer can reproduce all research results from scratch with `uv sync --locked`

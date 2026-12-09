@@ -25,10 +25,11 @@ The platform operates as a collaborative, multi-engine modular monolith structur
 <a id="current-status"></a>
 ## 2. Current Status & Research Tracks
 
-- **Phase**: **Week 7 — Track A `W7-01` map dashboard completed (2026-12-05, merged in PR #26 with polish in PR #27 on 2026-12-06); `W6-01` completed 2026-12-05; `W5-01` completed 2026-12-05; Week 4 (`W4-01`, `W4-02`) completed 2026-12-04. Track B ML-01 to ML-05 completed 2026-12-05.**
+- **Phase**: **Week 8 — Track A `W8-01` benchmark execution completed (2026-12-09; harness PR #31); `W7-02` end-to-end verification completed 2026-12-07 (PR #29); `W7-01` map dashboard completed (2026-12-05, merged in PR #26 with polish in PR #27 on 2026-12-06); `W6-01` completed 2026-12-05; `W5-01` completed 2026-12-05; Week 4 (`W4-01`, `W4-02`) completed 2026-12-04. Track B ML-01 to ML-05 completed 2026-12-05.**
   - Track A: Week 3 (H3, W3-02A provenance, W3-02 benchmark) is done. **W4-01** adds a pure Python/NumPy stay-point extractor, layered 2025-01-01 anchorage classification and berth-exclusion reference geometry under [`data/reference/`](data/reference/README.md) ([ADR-012](docs/02-architecture/decisions/ADR-012-staypoint-extraction-and-berth-anchorage-geometry.md)). **W4-02** adds `aegismar anchorages`: designated-anchorage dwell metrics by unique MMSI and `CANDIDATE_INFORMAL_WAITING_ZONE` clustering of undesignated stays (unconfirmed candidates; they can be marinas or berth-coverage gaps). **W5-01** adds [`src/aegismar/storage/duckdb_engine.py`](src/aegismar/storage/duckdb_engine.py): in-process DuckDB analytics over the canonical Parquet and the W4-02 / cluster layers, read-only GeoJSON builders, and consumer-side validation of the `vessel_anomaly_v1` contract (agreed with Track B on 2026-12-05). **W6-01** adds the read-only FastAPI service [`src/aegismar/api/main.py`](src/aegismar/api/main.py) (`/health`, `/api/v1/clusters`, `/api/v1/anchorages`, `/api/v1/anomalies`; GET only) and `aegismar serve` (default `127.0.0.1:8000`). **W7-01** adds a zero-build-step map dashboard ([`src/aegismar/ui/`](src/aegismar/ui/), vanilla JS with vendored Leaflet 1.9.4) served at `/` by `aegismar serve`.
   - Track B: **ML-01 to ML-05 completed (2026-12-05).** **ML-05 evaluation** on the held-out test days (PR #12): H-ML1 supported (R1 beats the density-noise baseline B0 by 0.415 F1), H-ML2 not established (Isolation Forest does not beat R1); see [ML-05 results](docs/03-research/ml-05-evaluation-results.md). **ML-05 export** (PR #24): explainable R1 incidents in the [`vessel_anomaly_v1` contract](docs/03-research/vessel-anomaly-v1-contract.md), signed off by both track leads; the 2025-01-01 export (702 incidents, 208 vessels) loads into the W5-01 store and is served by `GET /api/v1/anomalies`. **ML-01** adds the [literature review](docs/03-research/ml-01-literature-review.md) (25 references).
-  - Next: W7-02 end-to-end pipeline integration and verification (Track A), including clusters regenerated from v1.1 and the dashboard's anomaly layer on the 2025-01-01 export, which is awaited from Track B (scores are not probabilities). All planned Track B milestones are complete.
+  - **W7-02** verifies the pipeline end to end, from raw CSV to the dashboard ([verification](docs/04-development/w7-02-e2e-verification.md)). **W8-01** times every pipeline stage, the read-only API and H1 over 10 trials. The full set of numbers is in the [W8-01 results](docs/04-development/w8-01-benchmark-results.md). The API serves the real 2025-01-01 `vessel_anomaly_v1` export (702 incidents; scores are not probabilities).
+  - Next: W8-02 reproducibility package, final audit and thesis report (Track A). All planned Track B milestones are complete.
 - **State**:
   - Validated AIS ingestion pipeline (`zstd` Parquet + manifest, logical content fingerprints).
   - Reference Haversine `BallTree` ST-DBSCAN (`stdbscan-core-first-v1.0`) and an independent $O(N^2)$ brute-force oracle.
@@ -37,11 +38,17 @@ The platform operates as a collaborative, multi-engine modular monolith structur
   - In-process DuckDB analytical storage with validated layers and `vessel_anomaly_v1` consumer validation (W5-01).
   - Read-only FastAPI service serving GeoJSON FeatureCollections from the DuckDB store, launched with `aegismar serve` (W6-01), and the interactive geospatial web map dashboard at `/` (W7-01).
   - Track B trajectory feature extractor (ML-04), the ML-05 detectors (R1 rule scorer, Isolation Forest / LOF, ST-DBSCAN noise baseline) with the perturbation harness and evaluation runners (PR #12), and the `vessel_anomaly_v1` incident exporter (PR #24).
-  - **632 automated tests, 97.47% coverage** (`main` at `91db33d`, PR #27; CI run 47619277466, 2026-12-06: 630 passed, 2 skipped because they need local data), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
-- **W3-02 result (single host, descriptive)**:
-  - H3 matches BallTree exactly at every scale.
-  - H3 r8 is slower below 100k, at parity at 100k, and **1.15× faster at full scale** (143,116 rows).
-  - See [W3-02 Benchmark Results](docs/03-research/w3-02-benchmark-results.md).
+  - **671 automated tests, 97.71% coverage** (local run on top of `main` `e324f74`, 2026-12-09; in CI two of them are skipped because they need local data), enforced by GitHub Actions CI (ruff, ruff format, mypy, pytest with coverage ≥ 85%).
+- **W8-01 result (H1, evidence-grade run, Holm-adjusted)**:
+  - **Run:** 2026-12-09 from clean `main` `e324f74` on an Intel host on AC power (operator-reported).
+  - H3 matches BallTree exactly at every scale: ARI = 1.0 and 0 fallbacks.
+  - H3 r8 vs BallTree total time:
+    - 0.886× at 10k (BallTree faster);
+    - parity at 50k (0.992×, not significant);
+    - **1.141× faster at 100k**;
+    - **1.266× faster at full scale** (143,116 rows).
+  - **Host dependence:** an earlier battery-powered run on another host also found H3 faster at full scale (1.067×) but not at 100k.
+  - See [W8-01 Benchmark Results](docs/04-development/w8-01-benchmark-results.md). The earlier W3-02 result (1.15× at full scale) is in [W3-02 Benchmark Results](docs/03-research/w3-02-benchmark-results.md).
 - **ML-05 result (single final test-day evaluation, synthetic perturbations)**:
   - On vessels never used for training, on two held-out days, the kinematic rule scorer **R1 beats the ST-DBSCAN density-noise baseline B0 by 0.415 F1** (one-sided 95% lower bound 0.385): **H-ML1 supported**, including the pre-registered 15-point margin.
   - **Isolation Forest does not beat R1** (PR-AUC 0.075 lower): **H-ML2 not established**.
@@ -49,7 +56,7 @@ The platform operates as a collaborative, multi-engine modular monolith structur
   - See [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) (§9 below for the summary table).
 - **Codebase Implementation**: Pre-alpha (`0.1.0.dev1`).
 - **Research Tracks**:
-  - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: end-to-end pipeline integration and verification (W7-02), after the W7-01 map dashboard.
+  - **Track A (Clustering & Platform Lead: NipunaBhanuka18)**: W8-01 benchmark execution is completed. Next is the W8-02 reproducibility package, final audit and thesis report.
   - **Track B (ML Anomaly Detection Lead: Kishakya)**: ML-01 to ML-05 completed, including the explainable incident export in the agreed [`vessel_anomaly_v1` contract](docs/03-research/vessel-anomaly-v1-contract.md) consumed by the W5-01 storage layer and the W6-01 API. Independent track; see [ML-01 Literature Review](docs/03-research/ml-01-literature-review.md), [ML Research Proposal](docs/03-research/vessel-behavior-ml.md), [ML-02 Feature Specification](docs/03-research/ml-02-feature-spec.md), [ML-03 Evaluation Protocol](docs/03-research/ml-03-evaluation-protocol.md), [ML-05 Evaluation Results](docs/03-research/ml-05-evaluation-results.md) and [Collaborator Onboarding Guide](docs/05-guides/ml-research-onboarding.md).
   - Shared analytical storage (DuckDB) implemented in W5-01 and the read-only FastAPI service in W6-01; the interactive geospatial web map dashboard in W7-01.
 
@@ -70,7 +77,7 @@ Maritime domain awareness (MDA) relies heavily on global AIS transponder broadca
 ### Primary Research Objective (RQ1)
 Investigate the measured runtime, query latency, and memory performance of an **H3-accelerated Spatiotemporal DBSCAN (ST-DBSCAN)** candidate-generation engine compared against a reference **Haversine BallTree** baseline. The objective requires verifying whether discrete hexagonal partitioning achieves measurable indexing and query efficiency while guaranteeing 100% eligible-neighbor recall on defined correctness tests.
 
-The W3-02 benchmark found exact parity at all tested scales. On a single host and dataset, it measured a scale-dependent speedup for H3 r8 (1.15× at full scale, slower below 100k). Generalization beyond this host, dataset and parameter set remains untested.
+The W3-02 and W8-01 benchmarks found exact parity at all tested scales, and the speedup for H3 r8 depends on scale. In the W8-01 evidence-grade run (one host, one dataset day, Holm-adjusted), H3 r8 was slower at 10k, at parity at 50k, and faster at 100k (1.141×) and full scale (1.266×). On a second host H3 r8 was faster only at full scale (1.067×), so the crossover scale depends on the host. Generalization beyond these hosts, this dataset and this parameter set remains untested.
 
 ### Secondary Research Objective (RQ2)
 Evaluate whether a **lightweight, trajectory-aware rule-based scoring engine** (augmented conditionally with Isolation Forest) can reliably surface kinematic anomalies (drift, loitering, speed discontinuities) with significantly lower false-positive rates than point-density outlier baselines.
@@ -200,7 +207,9 @@ Independent parallel research track with its own flexible milestone backlog (`ML
 | **W5-01** | DuckDB In-Process Analytics & Contract Integration | Week 5 | **Completed** (`aegismar.storage`) |
 | **W6-01** | Read-Only FastAPI Service Implementation | Week 6 | **Completed** (`aegismar.api`) |
 | **W7-01** | Interactive Geospatial Web Map Dashboard | Week 7 | **Completed** (`aegismar.ui`, PR #26, PR #27) |
-| **W8-01** | Benchmark Execution, Reproducibility & Research Report | Week 8 | Planned |
+| **W7-02** | End-to-End Pipeline Integration & Verification | Week 7 | **Completed** (PR #29; [verification](docs/04-development/w7-02-e2e-verification.md)) |
+| **W8-01** | Automated Benchmark Execution (10k, 50k, 100k, full) | Week 8 | **Completed** (PR #31; [results](docs/04-development/w8-01-benchmark-results.md)) |
+| **W8-02** | Reproducibility Package, Final Audit & Thesis Report | Week 8 | Planned |
 
 ### Track B Milestones (Behavioral ML & Anomaly Detection — Kishakya)
 
@@ -305,6 +314,9 @@ uv run aegismar verify-parity --input data/processed/lalb_20250101_v1_1/cleaned_
 
 # Run the full W3-02 benchmark (about 38 min on the reference host; see docs/03-research/w3-02-benchmark-results.md)
 uv run python experiments/clustering/w3_02_benchmark.py -i data/processed/lalb_20250101_v1_1/cleaned_ais.parquet -o experiments/outputs/w3_02_benchmark_results.json
+
+# Run the full W8-01 benchmark: stages, API and H1 (about 36 min on the primary host; needs the W7-02 artifacts and the anomaly export; see docs/04-development/w8-01-benchmark-results.md)
+uv run python experiments/benchmarks/w8_01_benchmark.py --anomalies experiments/outputs/ml05_export/vessel_anomaly_v1_20250101.geojson --overwrite
 
 # W4-01 pure-geometry berth/anchorage clearance check (committed data/reference/ only; no AIS)
 uv run python experiments/staypoint/w4_01_geometry_clearance.py
