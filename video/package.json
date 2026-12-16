@@ -26,6 +26,7 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "render:opener": "remotion render src/index.ts AegisMarOpener out/aegismar-opener.mp4",
+    "render:problem": "remotion render src/index.ts AegisMarProblem out/aegismar-problem.mp4",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc"
   },
