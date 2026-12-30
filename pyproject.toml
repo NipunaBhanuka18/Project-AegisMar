@@ -33,6 +33,11 @@ dependencies = [
 aegismar = "aegismar.cli:main"
 
 [project.optional-dependencies]
+# Chart generation for the W8-02 evaluation report (scripts/w8_02_figures.py). Not needed by the
+# library, the CLI, the API or CI.
+report = [
+    "matplotlib>=3.9",
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-cov>=5.0.0",

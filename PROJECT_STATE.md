@@ -1,7 +1,7 @@
 # Project AegisMar — Live State Pointer
 
 > **Dated Snapshot — Verify Before Acting**
-> Last verified: `2026-12-09` | Verified `main` / `origin/main` SHA: `e324f7476781ea4d8e72b2a5d97d932a222351b8` (PR #31 merged)
+> Last verified: `2026-12-30` | Verified `main` / `origin/main` SHA: `0489328` (PR #33 merged; adds the Remotion `video/` project, unrelated to Track A/B core code — W8-01 evidence-grade results unchanged from `e324f74`)
 > Re-check `git status`, `origin/main`, open PRs, reviews, and checks at the start of every session. Update this file only on milestone completion or PR merges.
 
 ## Authoritative Documentation
@@ -37,9 +37,9 @@
   - `W8-01` benchmark harness, first full run and anomaly export verification (PR #31 `e324f74`, merged 2026-12-08). The evidence-grade run from `e324f74` (2026-12-09) completes W8-01.
 - **Merged Track B:** `ML-01` profiling (PR #2 `87b9845`), `ML-02` feature spec (PR #3 `c4b9344`), `ML-03` evaluation protocol (PR #4 `b26b319`; amended to v1.2 in PR #13 `379ec16`), Track B doc sync (PR #5 `c088ee4`), `ML-04` trajectory features (PR #6 `95b7e50`), `ML-01` literature review (`9082679`, pushed directly to `main`), `ML-05` detectors, perturbation harness and test-day evaluation (PR #12 `7dd6053`), `ML-05` evaluation results docs (PR #19 `7adeaa2`), `ML-05` `vessel_anomaly_v1` incident export (PR #24 `aded963`), Track B completion docs and ADR-010 contract sign-off (PR #25 `6ee95b4`). **All Track B milestones ML-01 to ML-05 are completed.**
 - **Merged shared/docs:** agent continuity (PR #7 `dea008a`), canonical dataset v1.1 reconciliation and safe ingest commands (PR #11 `f7c475b`), post-W6-01 status sync (PR #23 `5eb4edc`), W7-01 close-out sync (PR #28 `13e70c0`), W7-02 close-out sync (PR #30 `b64ef4f`).
-- **Merged PRs:** #1–#31.
-- **Open PRs:** Check GitHub live. As of `2026-12-09`: none open before this W8-01 close-out doc sync (branch `docs/w8-01-final-benchmark-results`). PR #12 was merged with a merge commit, so the freeze commit `9ee56b4` (tag `ml05-freeze-v1`) stays in history.
-- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest `main` push run (run 48075495981, `e324f74`, 2026-12-08): **success**. In CI, two tests are skipped because they need local data (AIS development day, real W2-01 / W4-02 artifacts). Local run of the docs-only branch on top of `e324f74` (2026-12-09): 671 passed, 97.71% coverage.
+- **Merged PRs:** #1–#33 (#33 adds the Remotion `video/` project; Track A/B results unchanged).
+- **Open PRs:** none open as of `2026-12-30`. Tag `v0.1.0` is gated: do not create until after a release PR (e.g. PR #34) merges into `main` and `scripts/reproduce.py --release-check` passes on a clean tree.
+- **CI Status:** `.github/workflows/ci.yml` (PR #9) runs on pushes and PRs to `main`: ruff, ruff format, mypy, and pytest with coverage ≥ 85% (`--cov-fail-under=85`). GitGuardian also runs on PRs. Latest recorded `main` push run (run 48075495981, `e324f74`, 2026-12-08): **success**; PR #33 (`0489328`) was not re-run through CI in this session. Local gate re-run results are recorded in the W8-02 close-out completion report (this session).
 
 ## Dataset Provenance (LA/LB San Pedro Bay, NOAA 2025-01-01)
 - **Raw extract (`data/raw/sample_lalb_20250101.csv`):** Verified SHA-256 `42e4f766feb98b20e98124685137bcc2be16a20c06dda46e33f415f0b281eac8` (143,156 rows).
@@ -97,6 +97,7 @@
   - H3 r8 vs BallTree (total time, Holm-adjusted): 0.886× at 10k, 0.992× at 50k (not significant), **1.141×** at 100k, **1.266×** at full scale. ARI = 1.0 and 0 fallbacks.
 - **Secondary run (2026-12-07):** AMD host on battery, `b64ef4f` + uncommitted harness, 7,807 s. H3 r8 wins only at full scale (1.067×), so the crossover scale depends on the host. Use its ratios for comparison only, never its absolute seconds.
 - **Records:** both result records are git-ignored and stay untracked. Kisha's files are at `experiments/outputs/w8_01_benchmark_results.json` and `w8_01_run.log.txt`; the Dec 7 files are in `experiments/outputs/w8_01/`.
+- **W8-02 (completed 2026-12-30):** reproducibility package [`scripts/reproduce.py`], final empirical evaluation report [`docs/04-development/w8-02-evaluation-report.md`], seven figures [`docs/assets/w8-02/fig1–fig7.png`]. Stale docs reconciled: `milestones.md` (W8-02 Completed), `roadmap.md` (v2.6, 500k deferral, W8-02/W8-03 alignment), `PROJECT_STATE.md`, `README.md`, `CHANGELOG.md`, `docs/04-development/development-log.md`.
 
 ## Track B Completion Summary (2026-12-05)
 - **ML-05 evaluation (PR #12):** single final test-day evaluation run 2026-12-04 at `f614fc3`: H-ML1 supported, H-ML2 not established. Never re-run (ML-03 §3.4). Datasets and hashes: `evidence-register.md` §2.2.
@@ -105,6 +106,7 @@
 - **ML-01 (`9082679`):** literature review, 25 references.
 
 ## Active Next Gate
-1. **Track A — Week 8:** `W8-01` is completed (PR #31 and the 2026-12-09 evidence-grade run). Next is `W8-02`: reproducibility package, final audit and thesis report, including charts for the W8-01 tables. State H1 as host-dependent: the crossover scale moved between the two hosts. Benchmark re-runs need explicit approval in the task prompt.
-2. **Carried item:** a real-browser check of the dashboard's anomaly layer on the 2025-01-01 export. The API already serves the export (`aegismar serve --anomalies <export>`); its scores are relative indices, not probabilities.
+1. **Track A — Week 8:** `W8-01` completed (PR #31, evidence-grade run 2026-12-09). `W8-02` completed 2026-12-30 (report + figures + reproduction script; H1 stated as host-dependent — the crossover scale moved between the two hosts). No further Track A gates planned. Benchmark re-runs need explicit approval in the task prompt.
+2. **Carried item:** a real-browser check of the dashboard's anomaly layer on the 2025-01-01 export (deferred past W8-02). The API already serves the export (`aegismar serve --anomalies <export>`); its scores are relative indices, not probabilities.
 3. **Track B:** all planned milestones are complete. Any further work (new export days, contract changes) needs agreement under ADR-010.
+4. **Release:** tag `v0.1.0` only after a release PR (e.g. PR #34) merges into `main` and `scripts/reproduce.py --release-check` passes on a clean tree; never force-push; never tag from a dirty tree.

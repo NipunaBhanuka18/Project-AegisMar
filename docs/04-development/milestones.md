@@ -35,8 +35,8 @@
 | **W6-01** | Week 6 | Read-Only FastAPI Service Implementation | 10 h | **Completed** | W5-01 |
 | **W7-01** | Week 7 | Interactive Geospatial Web Map Dashboard | 15 h | **Completed** (PR #26) | W6-01 |
 | **W7-02** | Week 7 | End-to-End Pipeline Integration & Verification | 10 h | **Completed** (PR #29) | W7-01 |
-| **W8-01** | Week 8 | Automated Benchmark Execution (10k, 50k, 100k) | 15 h | **Completed** (PR #31) | W7-02 |
-| **W8-02** | Week 8 | Reproducibility Package, Final Audit & Thesis Report | 10 h | Planned | W8-01 |
+| **W8-01** | Week 8 | Automated Benchmark Execution (10k, 50k, 100k, full) | 15 h | **Completed** (PR #31) | W7-02 |
+| **W8-02** | Week 8 | Reproducibility Package, Final Audit & Thesis Report | 10 h | **Completed** (2026-12-30) | W8-01 |
 
 > **Week 3 (Track A) complete — 2026-11-28.** W3-01, W3-01A, W3-01B, W3-02A and W3-02 are complete. Next gate: Week 4, W4-01 (stay-point extraction and berth polygon exclusion), then W4-02 (anchorage dwell and utilization analytics).
 
@@ -50,7 +50,7 @@
 
 > **W7-02 (Track A) complete — 2026-12-07 (merged in PR #29 `cf445b9`; `main` CI run 47855650558 passed).** The pipeline runs end to end from the raw CSV to the dashboard, the W2-01 clusters are regenerated from v1.1 with the input hash recorded, and full-scale parity and API timings are recorded in [`w7-02-e2e-verification.md`](w7-02-e2e-verification.md). The real `vessel_anomaly_v1` export is still awaited from Track B; W8-01 does not depend on it. Next gate: W8-01 (automated benchmark execution).
 
-> **W8-01 (Track A) complete — 2026-12-09.** The harness was merged in PR #31 (`e324f74`). The evidence-grade run was made from that clean merge commit on AC power (operator-reported) on 2026-12-09: 2,167.57 s, exit 0, all 8 integrity checks passed. H3 r8 vs BallTree (total time, Holm-adjusted) is 0.886× at 10k, parity at 50k (not significant), 1.141× at 100k and **1.266×** at full scale, with exactness preserved. An earlier battery-powered run on another host is kept for comparison: it shows the crossover scale depends on the host. See [`w8-01-benchmark-results.md`](w8-01-benchmark-results.md). Next gate: W8-02 (reproducibility package, final audit and thesis report).
+> **W8-01 (Track A) complete — 2026-12-09.** The harness was merged in PR #31 (`e324f74`). The evidence-grade run was made from that clean merge commit on AC power (operator-reported) on 2026-12-09: 2,167.57 s, exit 0, all 8 integrity checks passed. H3 r8 vs BallTree (total time, Holm-adjusted) is 0.886× at 10k, parity at 50k (not significant), 1.141× at 100k and **1.266×** at full scale, with exactness preserved. An earlier battery-powered run on another host is kept for comparison: it shows the crossover scale depends on the host. See [`w8-01-benchmark-results.md`](w8-01-benchmark-results.md). **W8-02 completed — see [`docs/04-development/w8-02-evaluation-report.md`](w8-02-evaluation-report.md) for the report, the seven figures and the one-command reproduction script.** No further Track A gates planned; the `v0.1.0` tag is gated on a post-PR-#34 release check on a clean tree.
 
 ---
 
@@ -419,15 +419,18 @@
 ### Milestone W8-02: Reproducibility Package, Final Audit & Thesis Report
 - **Goal:** Package the complete repository for one-command independent verification, conduct code audit, and finalize thesis documentation.
 - **Estimated Hours:** 10 Hours
-- **Status:** Planned
+- **Status:** **Completed** (2026-12-30)
 - **Dependencies:** W8-01
-- **Planned Deliverables:**
-  - One-command reproduction script
-  - Final research thesis and empirical evaluation report
-  - Charts for the W8-01 benchmark tables (W8-01 delivered tables only)
-  - Clean working tree verification and GitHub release tag
+- **Delivered:**
+  - One-command reproduction script [`scripts/reproduce.py`] (unchanged from its authored state; opt-in steps write only into new folders under `experiments/outputs/`).
+  - Final empirical evaluation report [`docs/04-development/w8-02-evaluation-report.md`] synthesizing W3-02, W7-02, ML-05 and W8-01 with provenance notes and deferred items.
+  - Seven evaluation figures [`docs/assets/w8-02/fig1_*.png` … `fig7_*.png`] rebuilt by [`scripts/w8_02_figures.py`] from digest-validated result records (primary W8-01 record `28310eaa…dd3ab8`; secondary `6bafac70…bffc`; W3-02 record `a7ef7909…dcaeb`).
 - **Acceptance Checks:**
-  - External reviewer can reproduce all research results from scratch with `uv sync --locked`
+  - [x] `uv run ruff check .` → clean (`[]`), 2026-12-30.
+  - [x] `uv run ruff format --check .` → `127 files already formatted`, 2026-12-30.
+  - [x] `uv run mypy src tests` → `mypy: No issues found`, 2026-12-30.
+  - [x] `uv run pytest --cov=aegismar --cov-fail-under=85 -q` → `Pytest: 689 passed`; coverage floor 85% enforced, 2026-12-30.
+  - [ ] Full from-scratch reproduction via `scripts/reproduce.py` opt-in steps (`--reingest`, `--run-w3-02`, `--run-w8-01`) — deliberately not executed: those steps rewrite `data/processed/` outputs and new `experiments/outputs/` records, and benchmark re-runs require explicit task-prompt approval (CLAUDE.md guardrail 2). The verified gate run above is the state of this close-out; cited records and figures already exist and were not regenerated.
 
 ---
 

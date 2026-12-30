@@ -2,7 +2,7 @@
 
 > **Project AegisMar: Explainable Maritime Traffic Intelligence & Vessel Behavior Anomaly Detection Platform**
 
-**Document Version:** 2.5 (2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported; 2026-12-04: ML-03 v1.2 recorded)  
+**Document Version:** 2.6 (2026-12-30: W8-02 completed — reproducibility package, final audit and thesis report delivered (`docs/04-development/w8-02-evaluation-report.md`); W8-01 evidence-grade run confirmed host-dependent; 500k-ping scale deferred to a future dataset day; tag `v0.1.0` gated on a post-PR-#34 release check on a clean tree; 2026-12-05: ML-01 and ML-05 completed, `vessel_anomaly_v1` agreed and exported; 2026-12-04: ML-03 v1.2 recorded)  
 **Status:** Approved Roadmap (Collaborative Dual-Track Architecture)  
 **Track A Capacity:** 200 Hours (8 Weeks @ 25 Hours/Week) — Lead: NipunaBhanuka18  
 **Track B Capacity:** Independent Parallel Track — Lead: Kishakya *(independent flexible schedule)*  
@@ -96,12 +96,13 @@ The development lifecycle operates across two complementary, decoupled research 
 ### Week 8: Scientific Benchmarking, Reproducibility & Research Defense
 - **Capacity**: 25 Hours
 - **Primary Goal**: Execute formal benchmarks, document reproducibility package, and finalize research findings.
-- **Key Deliverables**:
-  - `W8-01`: Automated benchmark execution across dataset scales (10k, 50k, 100k, 500k pings) measuring runtime, memory, and indexing overhead.
-  - `W8-02`: Comprehensive evaluation report with empirical tables, charts, and hypothesis test outcomes (H1, H2).
-  - `W8-03`: Final codebase freeze, reproducibility verification guide, and academic thesis submission.
+- **Status (2026-12-30)**: **Completed.** W8-01 evidence-grade run made 2026-12-09 from clean `main` `e324f74` (PR #31). W8-02 completed 2026-12-30: empirical evaluation report [`docs/04-development/w8-02-evaluation-report.md`] with H1/W3-02/W7-02/ML-05 synthesis, provenance notes and deferred items; seven figures [`docs/assets/w8-02/fig1–fig7.png`]; one-command reproduction script [`scripts/reproduce.py`]. This report serves as the thesis evaluation portion of W8-03; final codebase freeze and tag `v0.1.0` remain gated (see below).
+- **Key Deliverables** (IDs aligned with the [milestone board](../04-development/milestones.md)):
+  - `W8-01` *(Completed)*: multi-trial automated benchmark harness; H3 r8 vs BallTree total-time speedup 0.886× at 10k, parity 0.992× at 50k (not significant), 1.141× at 100k, 1.266× at full scale (143,116 rows); ARI = 1.0, 0 fallbacks. See [W8-01 Benchmark Results](docs/04-development/w8-01-benchmark-results.md).
+  - `W8-02` *(Completed)*: report, figures and reproduction script as above. **Deferred:** the 500k-ping scale (roadmap Week 8 `W8-01` row) is not reachable with the 143,116-row v1.1 day and was not run; any future 500k run needs a new dataset day and explicit task-prompt approval (benchmark re-runs require approval).
+  - `W8-03` *(aligned with W8-02)*: thesis evaluation report delivered via `w8-02-evaluation-report.md`; final codebase freeze and `v0.1.0` tag are **not** created here — the tag is gated on a post-PR-#34 merge into `main` and a passing `scripts/reproduce.py --release-check` on a clean tree.
 - **Dependencies**: Weeks 1–7 complete.
-- **Acceptance Gate**: One-command benchmark execution; zero discrepancies between reported figures and measured data.
+- **Acceptance Gate**: One-command benchmark execution; zero discrepancies between reported figures and measured data (all figures in `w8-02-evaluation-report.md` are copied from git-ignored result records; none re-measured).
 
 ---
 
